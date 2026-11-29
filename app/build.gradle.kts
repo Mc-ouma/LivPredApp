@@ -44,8 +44,8 @@ ApplicationExtension::class.java.cast(extensions.getByName("android")).apply {
         applicationId = "com.soccertips.predictx"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 37
-        versionName = "2.1.3 (37)"
+        versionCode = 38
+        versionName = "2.1.3 (38)"
 
         buildConfigField("boolean", "DEBUG", "true")
 
@@ -223,6 +223,7 @@ dependencies {
     implementation(libs.billing.ktx)
 
     // Testing dependencies
+    testImplementation("junit:junit:4.13.2")
 }
 configurations.configureEach {
 exclude( "com.google.android.gms", module = "play-services-ads")

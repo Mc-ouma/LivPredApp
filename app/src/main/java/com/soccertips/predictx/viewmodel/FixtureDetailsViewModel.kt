@@ -261,7 +261,7 @@ class FixtureDetailsViewModel @Inject constructor(
                             if (combinedStats.isNotEmpty()) {
                                 UiState.Success(combinedStats)
                             } else {
-                                UiState.Error(context.getString(R.string.no_data_available))
+                                UiState.Empty
                             }
                         } catch (e: Exception) {
                             if (e is CancellationException) throw e
@@ -287,7 +287,7 @@ class FixtureDetailsViewModel @Inject constructor(
                         if (fixtureEvents.isNotEmpty()) {
                             UiState.Success(fixtureEvents)
                         } else {
-                            UiState.Error(context.getString(R.string.no_data_available))
+                            UiState.Empty
                         }
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
@@ -314,13 +314,7 @@ class FixtureDetailsViewModel @Inject constructor(
                         if (headToHead.isNotEmpty()) {
                             UiState.Success(headToHead)
                         } else {
-                            UiState.Error(
-                                context.getString(
-                                    R.string.no_head_to_head_data_available_for_teams_and,
-                                    homeTeamId,
-                                    awayTeamId
-                                )
-                            )
+                            UiState.Empty
                         }
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
@@ -333,7 +327,8 @@ class FixtureDetailsViewModel @Inject constructor(
         }
     }
 
-    fun fetchLineups(fixtureId: String, context: Context) {
+    fun fetchLineups(fixtureId: String, context: Context, forceRefresh: Boolean = false) {
+        if (forceRefresh) lineupsCache.remove("lineups_$fixtureId")
         viewModelScope.launch {
             fetchData(
                 cache = lineupsCache,
@@ -344,7 +339,7 @@ class FixtureDetailsViewModel @Inject constructor(
                         if (lineups.isNotEmpty()) {
                             UiState.Success(lineups)
                         } else {
-                            UiState.Error(context.getString(R.string.no_data_available))
+                            UiState.Empty
                         }
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
@@ -369,7 +364,7 @@ class FixtureDetailsViewModel @Inject constructor(
                         if (predictions.isNotEmpty()) {
                             UiState.Success(predictions)
                         } else {
-                            UiState.Error(context.getString(R.string.no_predictions_available))
+                            UiState.Empty
                         }
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e

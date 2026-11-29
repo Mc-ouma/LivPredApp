@@ -15,7 +15,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,6 +53,10 @@ constructor(private val repository: PredictionRepository, private val favoriteDa
                     }
                 }
             }
+    private val fetchJobs = mutableMapOf<String, Job>()
+    private val _refreshingDates = MutableStateFlow<Set<LocalDate>>(emptySet())
+    val refreshingDates = _refreshingDates.asStateFlow()
+
     // Per-date UI state so each pager page has independent state
     private val _dateUiStates = MutableStateFlow<Map<LocalDate, UiState<List<ServerResponse>>>>(emptyMap())
     val dateUiStates: StateFlow<Map<LocalDate, UiState<List<ServerResponse>>>> = _dateUiStates.asStateFlow()
@@ -73,12 +82,13 @@ constructor(private val repository: PredictionRepository, private val favoriteDa
     }
 
     // Fetch data using Stale-While-Revalidate with batch date grouping
-    fun fetchItems(categoryEndpoint: String, date: LocalDate?) {
+    fun fetchItems(categoryEndpoint: String, date: LocalDate?, forceRefresh: Boolean = false) {
         val resolvedDate = date ?: LocalDate.now()
         val cacheKey = "${categoryEndpoint}_$resolvedDate"
+        if (fetchJobs[cacheKey]?.isActive == true) return
         val cachedItems = cachedData.get(cacheKey)
 
-        if (cachedItems != null) {
+        if (!forceRefresh && cachedItems != null && cachedItems.second.isNotEmpty()) {
             val (timestamp, items) = cachedItems
             val currentTime = System.currentTimeMillis()
             if (currentTime - timestamp < cacheExpirationDuration) {
@@ -89,22 +99,54 @@ constructor(private val repository: PredictionRepository, private val favoriteDa
             }
         }
 
-        // If no cached success state is currently visible for this date, show Loading
-        if (_dateUiStates.value[resolvedDate] !is UiState.Success) {
+        if (!hasContent(resolvedDate)) {
             updateDateState(resolvedDate, UiState.Loading)
         }
 
-        viewModelScope.launch {
+        if (forceRefresh) _refreshingDates.value += resolvedDate
+        fetchJobs[cacheKey] = viewModelScope.launch {
             try {
-                repository.getCategoryDataFlow(categoryEndpoint).collect { response ->
-                    processResponse(categoryEndpoint, response, resolvedDate)
+                // The repository already performs a fast retry and fallback. These delayed
+                // retries recover from temporary failures after that flow is exhausted.
+                for (attempt in 0..2) {
+                    try {
+                        withTimeout(30_000L) {
+                            if (!forceRefresh && attempt == 0) {
+                                repository.getCachedData(categoryEndpoint)?.let { cached ->
+                                    processResponse(categoryEndpoint, cached, resolvedDate)
+                                }
+                            }
+                            // Fetch explicitly so a failed refresh of an empty cached
+                            // response reaches the retry loop instead of being swallowed.
+                            val response = repository.getCategoryData(categoryEndpoint, forceRefresh = true)
+                            processResponse(categoryEndpoint, response, resolvedDate)
+                        }
+                        return@launch
+                    } catch (e: Exception) {
+                        if (e is CancellationException && e !is TimeoutCancellationException) throw e
+                        // Preserve usable cached content if background revalidation fails.
+                        if (hasContent(resolvedDate)) return@launch
+                        if (attempt == 2) {
+                            updateDateState(resolvedDate, UiState.Error("Unable to load games. Please try again."))
+                        } else {
+                            updateDateState(resolvedDate, UiState.Loading)
+                            delay(2_000L shl attempt)
+                        }
+                    }
                 }
-            } catch (e: Exception) {
-                if (_dateUiStates.value[resolvedDate] !is UiState.Success) {
-                    updateDateState(resolvedDate, UiState.Error(e.localizedMessage ?: "An unexpected error occurred."))
-                }
+            } finally {
+                _refreshingDates.value -= resolvedDate
             }
         }
+    }
+
+    fun retryItems(categoryEndpoint: String, date: LocalDate) {
+        fetchItems(categoryEndpoint, date, forceRefresh = true)
+    }
+
+    private fun hasContent(date: LocalDate): Boolean {
+        val state = _dateUiStates.value[date]
+        return state is UiState.Success && state.data.isNotEmpty()
     }
 
     private suspend fun processResponse(categoryEndpoint: String, response: com.soccertips.predictx.data.model.RootResponse, resolvedDate: LocalDate) = withContext(Dispatchers.Default) {
@@ -169,7 +211,7 @@ constructor(private val repository: PredictionRepository, private val favoriteDa
 
         // Pre-populate all dates in the standard pager range (past 5 days, today, tomorrow)
         val pastDays = 5
-        val allDatesInRange = (0..pastDays).map { today.minusDays(it.toLong()) } + tomorrow
+        val allDatesInRange = (0..pastDays).map { today.minusDays(it.toLong()) } + tomorrow + resolvedDate
 
         val newStates = mutableMapOf<LocalDate, UiState<List<ServerResponse>>>()
         allDatesInRange.forEach { date ->
@@ -233,10 +275,6 @@ constructor(private val repository: PredictionRepository, private val favoriteDa
                     )
             if (isFavorite(item)) {
                 favoriteDao.deleteFavoriteItem(favoriteItem.fixtureId)
-                /*_uiState.value = UiState.Success(
-                    (_uiState.value as? UiState.Success)?.data?.filter { it.fixtureId != item.fixtureId }
-                        ?: emptyList()
-                )*/
             } else {
                 favoriteDao.insertFavoriteItem(favoriteItem)
                 /* _uiState.value = UiState.Success(

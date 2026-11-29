@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_status_finished">Beendet</string>
+    <string name="match_status_after_extra_time">Nach Verlängerung</string>
+    <string name="match_status_penalties">Nach Elfmeterschießen</string>
+    <string name="match_status_half_time">Halbzeit</string>
+    <string name="match_status_live">Live</string>
+    <string name="match_status_postponed">Verschoben</string>
+    <string name="match_status_cancelled">Abgesagt</string>
+    <string name="match_status_upcoming">Demnächst</string>
+    <string name="more_options">Weitere Optionen</string>
+    <string name="favorites_empty_hint">Tippe auf das Herz eines Spiels, um es hier zu speichern.</string>
+    <string name="browse_tips">Tipps ansehen</string>
+    <string name="menu_preferences">Einstellungen</string>
+    <string name="menu_support">Hilfe und Community</string>
+    <string name="no_lineups_available_yet">Die Aufstellungen sind noch nicht verfügbar. Schau kurz vor Anpfiff erneut nach.</string>
+</resources>

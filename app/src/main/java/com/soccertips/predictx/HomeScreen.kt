@@ -1,6 +1,5 @@
 package com.soccertips.predictx
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -47,14 +46,10 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -81,7 +76,6 @@ import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
 import com.soccertips.predictx.ui.categories.CategoriesScreen
 import com.soccertips.predictx.ui.favorites.FavoritesScreen
 import com.soccertips.predictx.viewmodel.FavoritesViewModel
@@ -119,8 +113,8 @@ sealed class BottomNavScreens(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(navController: NavController) {
-    val context = LocalContext.current
-    rememberNavController()
+    val noInternetMessage = stringResource(R.string.no_internet_connection)
+    val retryLabel = stringResource(R.string.retry)
     val favoritesViewModel: FavoritesViewModel = hiltViewModel()
     val favoriteCount by
     favoritesViewModel.favoriteCount.collectAsStateWithLifecycle(initialValue = 0)
@@ -133,52 +127,28 @@ fun HomeScreen(navController: NavController) {
             BottomNavScreens.Categories,
             BottomNavScreens.Favorite(badgeCount = favoriteCount),
         )
-    var selectedItemIndex by rememberSaveable { mutableIntStateOf(0) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-
-    // State to track the last back press time
-    var backPressState by remember { mutableLongStateOf(System.currentTimeMillis()) }
-
     val pagerState = rememberPagerState { items.size }
+    val selectedItemIndex = pagerState.currentPage
     val scope = rememberCoroutineScope()
 
-    // Handle back button press
-    BackHandler(enabled = true) {
-        if (selectedItemIndex == 1) { // If on FavoritesScreen
-            selectedItemIndex = 0 // Navigate back to CategoriesScreen
-        } else { // If on CategoriesScreen
-            // Handle double back press to exit
-            val currentTime = System.currentTimeMillis()
-            if (currentTime - backPressState <= 2000) {
-                android.os.Process.killProcess(android.os.Process.myPid())
-            } else {
-                backPressState = currentTime
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.press_back_again_to_exit),
-                    Toast.LENGTH_SHORT
-                )
-                    .show()
-            }
-        }
+    // Let Android handle Back on Home, including predictive back and task lifecycle.
+    BackHandler(enabled = pagerState.currentPage != 0) {
+        scope.launch { pagerState.animateScrollToPage(0) }
     }
 
-    LaunchedEffect(networkUiState) {
+    LaunchedEffect(networkUiState, noInternetMessage, retryLabel) {
         if (networkUiState is MainViewModel.UiState.NetworkError) {
             val result =
                 snackbarHostState.showSnackbar(
-                    message = context.getString(R.string.no_internet_connection),
-                    actionLabel = context.getString(R.string.retry),
+                    message = noInternetMessage,
+                    actionLabel = retryLabel,
                     duration = SnackbarDuration.Long
                 )
             if (result == SnackbarResult.ActionPerformed) {
                 mainViewModel.retryNetworkOperation()
             }
         }
-    }
-
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.currentPage }.collect { page -> selectedItemIndex = page }
     }
 
     Scaffold(
@@ -212,52 +182,14 @@ fun HomeScreen(navController: NavController) {
                 selectedColor = MaterialTheme.colorScheme.primary,
                 unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            /*NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                items.forEachIndexed { index, item ->
-                    NavigationBarItem(
-                        selected = pagerState.currentPage == index,
-                        onClick = {
-                            scope.launch {
-                                pagerState.animateScrollToPage(index)
-                            }
-                        },
-                        label = { Text(text = stringResource(item.title)) },
-                        icon = {
-                            BadgedBox(
-                                badge = {
-                                    if (item.badgeCount != null) {
-                                        Badge(
-                                            containerColor =
-                                                MaterialTheme.colorScheme
-                                                    .primary
-                                        ) { Text(text = item.badgeCount.toString()) }
-                                    } else if (item.hasNews) {
-                                        Badge(
-                                            containerColor =
-                                                MaterialTheme.colorScheme
-                                                    .primary
-                                        )
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    imageVector =
-                                        if (pagerState.currentPage == index) {
-                                            item.selectedIcon
-                                        } else item.unselectedIcon,
-                                    contentDescription = stringResource(item.title)
-                                )
-                            }
-                        }
-                    )
-                }
-            }*/
+
         },
         content = { padding ->
             HorizontalPager(state = pagerState, modifier = Modifier.padding(padding)) { page ->
                 when (page) {
                     0 -> CategoriesScreen(navController = navController)
-                    1 -> FavoritesScreen(navController = navController)
+                    1 -> FavoritesScreen(navController = navController,
+                        onBrowseTips = { scope.launch { pagerState.animateScrollToPage(0) } })
                 }
             }
         }

@@ -1,220 +1,53 @@
+# AI ScoreCast
 
-```markdown
-# LivPredApp 📱
+Android football predictions app (`com.soccertips.predictx`) built with Jetpack Compose and Material 3.
 
-## Overview
-LivPredApp is a modern Android application built with Kotlin that focuses on predictive analytics and live data processing. This application leverages cutting-edge Android development practices and follows clean architecture principles.
+## Development
 
-## Features 🚀
-- Modern Android UI with Material Design
-- Real-time data processing
-- Predictive analytics capabilities
-- Clean Architecture implementation
-- Kotlin Coroutines for asynchronous operations
-- MVVM architectural pattern
-- Local data persistence
-- REST API integration
+Open the project in Android Studio, configure the Android SDK in `local.properties`, and use the project's Gradle wrapper and configured Gradle JDK. SDK and dependency versions are defined in `gradle/libs.versions.toml`; JVM settings are in `app/build.gradle.kts` and `gradle/gradle-daemon-jvm.properties`.
 
-## Tech Stack 💻
-### Core Technologies
-- **Platform:** Android
-- **Language:** Kotlin
-- **Minimum SDK:** 21
-- **Target SDK:** 34
+The local `dot.env` file supplies these configuration keys:
 
-### Architecture & Design Patterns
-- Clean Architecture
-- MVVM (Model-View-ViewModel)
-- Repository Pattern
-- Dependency Injection
-
-### Libraries & Dependencies
-#### Android Architecture Components
-- ViewModel
-- LiveData
-- Room Database
-- Navigation Component
-- Data Binding
-
-#### Dependency Injection
-- Hilt for Android
-
-#### Networking
-- Retrofit2
-- OkHttp3
-- Gson
-
-#### Asynchronous Programming
-- Kotlin Coroutines
-- Kotlin Flow
-
-#### UI Components
-- Material Design Components
-- ConstraintLayout
-- RecyclerView
-- ViewPager2
-
-#### Testing
-- JUnit4
-- Mockk
-- Espresso
-- Turbine
-
-## Prerequisites 📋
-- Android Studio Hedgehog | 2023.1.1 or newer
-- JDK 17 or higher
-- Android SDK 21+
-- Kotlin 1.9.0+
-- Gradle 8.0+
-
-## Getting Started 🚦
-
-### Installation
-1. Clone the repository
-```bash
-git clone https://github.com/Mc-ouma/LivPredApp.git
-```
-
-2. Open Android Studio
-3. Select "Open an Existing Project"
-4. Navigate to the cloned repository
-5. Wait for Gradle sync to complete
-6. Run the app using Shift + F10 or the Run button
-
-### Configuration
-1. Open `local.properties` file
-2. Add required API keys:
 ```properties
-API_BASE_URL="your_api_base_url"
-API_KEY="your_api_key"
+API_KEY=your_key
+API_HOST=your_host
+API_BASE_URL=https://your-service/
+DAILY_BONUS_BASE_URL=https://your-service/
+API_BASE_URL_VALUE=https://your-service/
 ```
 
-## Project Structure 🏗
-```
-app/
-├── src/
-│   ├── main/
-│   │   ├── java/com/livpredapp/
-│   │   │   ├── data/           # Data layer
-│   │   │   │   ├── api/        # Remote data sources
-│   │   │   │   ├── db/         # Local database
-│   │   │   │   ├── model/      # Data models
-│   │   │   │   └── repository/ # Repository implementations
-│   │   │   ├── domain/         # Domain layer
-│   │   │   │   ├── model/      # Domain models
-│   │   │   │   ├── repository/ # Repository interfaces
-│   │   │   │   └── usecase/    # Use cases
-│   │   │   ├── presentation/   # UI layer
-│   │   │   │   ├── main/       # Main screen
-│   │   │   │   ├── details/    # Detail screen
-│   │   │   │   └── settings/   # Settings screen
-│   │   │   ├── di/            # Dependency injection modules
-│   │   │   └── utils/         # Utility classes
-│   │   ├── res/               # Resources
-│   │   └── AndroidManifest.xml
-│   ├── test/                  # Unit tests
-│   └── androidTest/           # Instrumentation tests
-├── build.gradle              # Module level gradle file
-└── proguard-rules.pro       # ProGuard rules
-```
+Use the Firebase configuration for the intended environment in `app/google-services.json`. Do not put credentials into documentation or commit local configuration.
 
-## Architecture 🎯
-This application follows Clean Architecture principles with three main layers:
-
-### 1. Presentation Layer (UI)
-- Activities/Fragments
-- ViewModels
-- UI States
-- Adapters
-- Custom Views
-
-### 2. Domain Layer (Business Logic)
-- Use Cases
-- Domain Models
-- Repository Interfaces
-
-### 3. Data Layer (Data Access)
-- Repository Implementations
-- Remote Data Source
-- Local Data Source
-- Data Models
-- API Service
-- Database
-
-## Building and Running 🔨
-### Debug Build
 ```bash
 ./gradlew assembleDebug
+./gradlew testDebugUnitTest
+./gradlew lintDebug
+./gradlew installDebug
 ```
 
-### Release Build
-```bash
-./gradlew assembleRelease
-```
+## Code organization
 
-### Run Tests
-```bash
-./gradlew test           # Unit tests
-./gradlew connectedCheck # Instrumentation tests
-```
+Data flows from API/Firebase/Room through repositories and ViewModels to Compose screens. ViewModels expose observable state; Hilt provides dependencies.
 
-## Testing 🧪
-### Unit Tests
-- Located in `src/test/`
-- Tests business logic and ViewModels
-- Uses JUnit4 and Mockk
+- `ui/`: categories, dated prediction lists, favorites, fixture details, teams, subscriptions, and shared UI components.
+- `viewmodel/`, `repository/`, `network/`: screen state, data access, and Retrofit/OkHttp services.
+- `data/local/`: Room favorite storage and migrations.
+- `admob/`: shared ad state, banner/native components, and separate interstitial/app-open managers.
+- `notification/`, `util/`: FCM handling, alarms, background jobs, and utilities.
+- `Menu.kt`, `AboutDialog.kt`, `FeedbackDialogs.kt`, `LanguagePickerDialog.kt`: menu actions and dialogs.
 
-### Instrumentation Tests
-- Located in `src/androidTest/`
-- Tests UI components and integration
-- Uses Espresso and AndroidX Test
+## UX behavior
 
-### Running Tests
-```bash
-# Run all tests
-./gradlew test
+- Home and Favorites share a pager. Back from Favorites returns Home; Back on Home uses Android's normal task behavior.
+- Prediction lists support per-date pull-to-refresh and bounded retries. Empty results can be retried without reusing the ViewModel's empty cache.
+- Banners are shown only when main-screen content is loaded. Fixture details uses a non-collapsible banner; prediction native-ad spacing is unchanged.
+- Each fixture tab owns its loading/error/empty state and retry action.
+- Favorite changes are observed from Room. Refresh performs a one-shot database read rather than adding another observer.
 
-# Run specific test class
-./gradlew test --tests "com.livpredapp.ExampleTest"
-```
+## Further documentation
 
-## Contributing 🤝
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-### Coding Standards
-- Follow [Kotlin Coding Conventions](https://kotlinlang.org/docs/coding-conventions.html)
-- Use ktlint for code formatting
-- Write documentation for public functions
-- Include unit tests for new features
-
-## CI/CD Pipeline 🔄
-This project uses GitHub Actions for:
-- Building the project
-- Running unit tests
-- Code quality analysis
-- Generating debug APK
-- Publishing release builds
-
-## Versioning 📌
-We use [SemVer](http://semver.org/) for versioning. For available versions, see the [tags on this repository](https://github.com/Mc-ouma/LivPredApp/tags).
-
-## License 📄
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Contact 📧
-Mc-ouma - [@Mc-ouma](https://github.com/Mc-ouma)
-
-Project Link: [https://github.com/Mc-ouma/LivPredApp](https://github.com/Mc-ouma/LivPredApp)
-
-## Acknowledgments 🙏
-- [Android Developer Guides](https://developer.android.com/guide)
-- [Kotlin Documentation](https://kotlinlang.org/docs/home.html)
-- [Material Design](https://material.io/design)
-
----
-*Last Updated: 2025-02-05 11:02:46 UTC*
-```
+- [Project conventions](AGENTS.md)
+- [FCM betting-success implementation](FCM_BETTING_SUCCESS_SERVER.md)
+- [Betting-success testing](BETTING_SUCCESS_TESTING.md)
+- [Timezone conversion](TIMEZONE_CONVERSION.md)
+- [Historical experiments and implementation notes](docs/archive/README.md) — retained for context, not current setup instructions.

@@ -71,12 +71,13 @@ import com.soccertips.predictx.viewmodel.FavoritesViewModel
 @Composable
 fun FavoritesScreen(
     navController: NavController,
+    onBrowseTips: () -> Unit,
     viewModel: FavoritesViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarData by viewModel.snackbarFlow.collectAsStateWithLifecycle()
-    var isRefreshing by remember { mutableStateOf(false) }
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val state = rememberPullToRefreshState()
 
     // Observe SnackbarState changes and show Snackbar
@@ -103,11 +104,7 @@ fun FavoritesScreen(
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
-        onRefresh = {
-            isRefreshing = true
-            viewModel.loadFavorites()
-            isRefreshing = false
-        }, // Start refresh gesture
+        onRefresh = viewModel::refreshFavorites,
         state = state,
         indicator = {
             PullToRefreshDefaults.Indicator(
@@ -148,10 +145,21 @@ fun FavoritesScreen(
                     val favoriteItems = uiState.data
                     val listState = rememberLazyListState()
                     if (favoriteItems.isEmpty()) {
-                        EmptyScreen(
-                            paddingValues = PaddingValues(16.dp),
-                            message = stringResource(R.string.no_favorite_items)
-                        )
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            androidx.compose.material3.Text(stringResource(R.string.no_favorite_items))
+                            Spacer(Modifier.height(8.dp))
+                            androidx.compose.material3.Text(
+                                stringResource(R.string.favorites_empty_hint),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                            androidx.compose.material3.TextButton(onClick = onBrowseTips) {
+                                androidx.compose.material3.Text(stringResource(R.string.browse_tips))
+                            }
+                        }
                     } else {
                         FavoritesList(
                             navController = navController,
@@ -177,7 +185,8 @@ fun FavoritesList(
     favoriteItems: List<FavoriteItem>,
     listState: LazyListState,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val removedMessage = stringResource(R.string.removed_from_favorites)
+    val undoLabel = stringResource(R.string.undo)
 
     LazyColumn(
         state = listState,
@@ -201,8 +210,8 @@ fun FavoritesList(
                         onFavoriteClick = { favoriteItem ->
                             viewModel.removeFromFavorites(favoriteItem) // Remove the item
                             viewModel.showSnackbar(
-                                message = context.getString(R.string.removed_from_favorites),
-                                actionLabel = context.getString(R.string.undo),
+                                message = removedMessage,
+                                actionLabel = undoLabel,
                                 onActionPerformed = {
                                     viewModel.restoreFavorites(favoriteItem)
                                     isItemVisible = true
@@ -269,8 +278,9 @@ fun FavoriteItemCard(
                 homeTeam = homeTeamDetails,
                 awayTeam = awayTeamDetails,
                 matchTime = item.mTime ?: "TBD",
-                score = item.outcome,
-                statusColor = statusColor
+                score = null,
+                statusColor = statusColor,
+                matchStatus = item.mStatus
             )
 
             // Footer with pick only

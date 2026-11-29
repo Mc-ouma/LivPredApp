@@ -22,16 +22,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -78,13 +77,12 @@ fun ItemCard(
         ) {
             // Header with league info and favorite button
             MatchHeader(
-                    league = item.league?.split(",")?.firstOrNull() ?: "Unknown",
+                    league = item.league?.split(",")?.firstOrNull() ?: stringResource(R.string.unknown),
                     leagueLogo = item.leagueLogo,
-                    date = item.mDate ?: "Unknown",
+                    date = item.mDate ?: stringResource(R.string.unknown),
                     isFavorite = isFavorite,
                     onFavoriteClick = {
                         onFavoriteClick(item)
-                        viewModel.toggleFavorite(item)
                     }
             )
 
@@ -92,9 +90,10 @@ fun ItemCard(
             TeamsRow(
                     homeTeam = TeamDetails(item.hLogoPath, item.homeTeam),
                     awayTeam = TeamDetails(item.aLogoPath, item.awayTeam),
-                    matchTime = item.mTime ?: "TBD",
+                    matchTime = item.mTime ?: stringResource(R.string.unknown),
                     score = item.result,
-                    statusColor = item.color
+                    statusColor = item.color,
+                    matchStatus = item.mStatus
             )
 
             // Footer with pick only
@@ -125,7 +124,7 @@ fun MatchHeader(
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 AsyncImage(
                         model = leagueLogo,
-                        contentDescription = "League Logo",
+                        contentDescription = stringResource(R.string.league_logo),
                         modifier = Modifier.size(24.dp),
                         contentScale = ContentScale.Fit,
                         placeholder = painterResource(R.drawable.placeholder)
@@ -143,13 +142,13 @@ fun MatchHeader(
             }
 
             // Favorite button
-            IconButton(onClick = onFavoriteClick, modifier = Modifier.size(32.dp)) {
+            IconButton(onClick = onFavoriteClick, modifier = Modifier.size(48.dp)) {
                 Icon(
                         imageVector =
                                 if (isFavorite) Icons.Filled.Favorite
                                 else Icons.Outlined.FavoriteBorder,
                         contentDescription =
-                                if (isFavorite) "Remove from favorites" else "Add to favorites",
+                                stringResource(if (isFavorite) R.string.remove_from_favorites_action else R.string.add_to_favorites),
                         tint =
                                 if (isFavorite) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
@@ -166,6 +165,7 @@ fun TeamsRow(
         awayTeam: TeamDetails,
         matchTime: String,
         score: String?,
+        matchStatus: String?,
         statusColor: Color = Color.Unspecified
 ) {
     val displayScore =
@@ -214,7 +214,7 @@ fun TeamsRow(
                         textAlign = TextAlign.Center
                 )
                 Text(
-                        text = "FT",
+                        text = stringResource(matchStatusLabel(matchStatus)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         fontWeight = FontWeight.Medium
@@ -232,6 +232,11 @@ fun TeamsRow(
                             textAlign = TextAlign.Center
                     )
                 }
+                Text(
+                    text = stringResource(matchStatusLabel(matchStatus)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
@@ -264,7 +269,7 @@ fun EnhancedTeamInfo(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-                text = teamDetails.teamName ?: "Unknown",
+                text = teamDetails.teamName ?: stringResource(R.string.unknown),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
@@ -289,13 +294,13 @@ fun MatchStatusRow(pick: String?) {
                 verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                    text = "Pick: ",
+                    text = stringResource(R.string.pick_label) + " ",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     fontWeight = FontWeight.Medium
             )
             Text(
-                    text = pick ?: "TBD",
+                    text = pick ?: stringResource(R.string.unknown),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -307,4 +312,3 @@ fun MatchStatusRow(pick: String?) {
 data class TeamDetails(val teamLogo: String?, val teamName: String?)
 
 // Reusable Composable for Team Info
-

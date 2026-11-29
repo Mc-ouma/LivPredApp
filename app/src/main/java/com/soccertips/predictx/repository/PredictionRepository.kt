@@ -10,6 +10,8 @@ import com.google.gson.Gson
 import com.soccertips.predictx.data.model.RootResponse
 import com.soccertips.predictx.network.ApiService
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -82,6 +84,7 @@ class PredictionRepository @Inject constructor(
                 emit(freshResponse)
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             if (cachedResponse == null) {
                 Timber.e(e, "Stale-While-Revalidate: Network fetch failed and no cache available for $url")
                 throw e
@@ -173,7 +176,9 @@ class PredictionRepository @Inject constructor(
             inFlightRequests.getOrPut(url) {
                 repositoryScope.async {
                     try {
-                        executeFetch(url)
+                        // Bound shared requests too: a timed-out UI must not rejoin
+                        // an indefinitely suspended Firebase/network request on retry.
+                        withTimeout(20_000L) { executeFetch(url) }
                     } finally {
                         inFlightRequests.remove(url)
                     }
@@ -199,6 +204,7 @@ class PredictionRepository @Inject constructor(
         } catch (e: IOException) {
             return retryApiCallWithBackoff(url, e)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Timber.w(e, "Error fetching from API for $url, attempting fallback")
             return tryFirebaseFallback(url, e)
         }
@@ -213,6 +219,7 @@ class PredictionRepository @Inject constructor(
             Timber.d("API fast retry successful for $url")
             return response
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Timber.w(e, "Fast retry failed for $url, attempting Firebase / disk fallback")
         }
 
@@ -228,6 +235,7 @@ class PredictionRepository @Inject constructor(
                 return response
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Timber.e(e, "Error in Firebase fallback for $url")
         }
 

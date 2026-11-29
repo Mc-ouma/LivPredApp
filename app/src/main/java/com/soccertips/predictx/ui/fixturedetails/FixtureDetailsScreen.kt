@@ -78,7 +78,7 @@ import com.soccertips.predictx.navigation.Routes
 import com.soccertips.predictx.ui.FixtureDetailsUiState
 import com.soccertips.predictx.ui.UiState
 import androidx.activity.compose.BackHandler
-import com.soccertips.predictx.admob.CollapsibleBannerAdView
+import com.soccertips.predictx.admob.BannerAdView
 import com.soccertips.predictx.viewmodel.FixtureDetailsViewModel
 import com.soccertips.predictx.viewmodel.SharedViewModel
 import kotlinx.coroutines.launch
@@ -195,9 +195,11 @@ fun FixtureDetailsScreen(
             )
         },
         bottomBar = {
-            CollapsibleBannerAdView(
-                onUpgradeClick = { navController.navigate(Routes.Subscription.route) }
-            )
+            if (uiState is FixtureDetailsUiState.Success) {
+                BannerAdView(
+                    onUpgradeClick = { navController.navigate(Routes.Subscription.route) }
+                )
+            }
         }
     ) { paddingValues ->
         when (uiState) {
@@ -225,8 +227,6 @@ fun FixtureDetailsScreen(
                 )
         }
 
-        // Display "No data available" message for each empty state
-        EmptyStateMessages(uiState = uiState)
     }
 
     // Cleanup resources when leaving the screen
@@ -306,6 +306,11 @@ fun FixtureDetailsTabs(
     navController: NavController,
     context: Context = LocalContext.current,
 ) {
+    val fixtureId = fixtureDetails.fixture.id.toString()
+    val homeTeamId = fixtureDetails.teams.home.id.toString()
+    val awayTeamId = fixtureDetails.teams.away.id.toString()
+    val season = fixtureDetails.league.season.toString()
+    val leagueId = fixtureDetails.league.id.toString()
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val coroutineScope = rememberCoroutineScope()
 
@@ -421,33 +426,41 @@ fun FixtureDetailsTabs(
                             formState = formState,
                             fixturePredictionsState = predictionsState,
                             fixtureDetails = fixtureDetails,
-                            navController = navController
+                            navController = navController,
+                            onRetry = {
+                                viewModel.fetchFormAndPredictions(fixtureId, context)
+                                sharedViewModel.fetchFixtures(season, homeTeamId, awayTeamId, "10")
+                            }
                         )
                     }
 
                     FixtureDetailsScreenPage.STATISTICS -> {
                         val fixtureStatsState by viewModel.fixtureStatsState.collectAsState()
-                        FixtureStatisticsTab(fixtureStatsState = fixtureStatsState)
+                        FixtureStatisticsTab(fixtureStatsState = fixtureStatsState,
+                            onRetry = { viewModel.fetchFixtureStats(fixtureId, homeTeamId, awayTeamId, context) })
                     }
 
                     FixtureDetailsScreenPage.HEAD_TO_HEAD -> {
                         val headToHeadState by viewModel.headToHeadState.collectAsState()
                         FixtureHeadToHeadTab(
                             headToHeadState = headToHeadState,
-                            navController = navController
+                            navController = navController,
+                            onRetry = { viewModel.fetchHeadToHead(homeTeamId, awayTeamId, context) }
                         )
                     }
 
                     FixtureDetailsScreenPage.LINEUPS -> {
                         val lineupsState by viewModel.lineupsState.collectAsState()
-                        FixtureLineupsTab(lineupsState = lineupsState)
+                        FixtureLineupsTab(lineupsState = lineupsState,
+                            onRetry = { viewModel.fetchLineups(fixtureId, context, forceRefresh = true) })
                     }
 
                     FixtureDetailsScreenPage.STANDINGS -> {
                         val standingsState by sharedViewModel.standingsState.collectAsState()
                         FixtureStandingsTab(
                             standingsState = standingsState,
-                            fixtureDetails = fixtureDetails
+                            fixtureDetails = fixtureDetails,
+                            onRetry = { sharedViewModel.fetchStandings(leagueId, season) }
                         )
                     }
 
@@ -455,7 +468,8 @@ fun FixtureDetailsTabs(
                         val fixtureEventsState by viewModel.fixtureEventsState.collectAsState()
                         FixtureSummaryTab(
                             fixtureEventsState = fixtureEventsState,
-                            fixtureDetails = fixtureDetails
+                            fixtureDetails = fixtureDetails,
+                            onRetry = { viewModel.fetchFixtureEvents(fixtureId, context) }
                         )
                     }
                 }

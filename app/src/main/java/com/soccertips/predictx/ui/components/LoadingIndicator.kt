@@ -17,7 +17,5 @@ fun LoadingIndicator(modifier: Modifier = Modifier) {
         CircularProgressIndicator(
                 color = MaterialTheme.colorScheme.primary,
         )
-        // LottieLoader(resId = R.raw.loader)
     }
 }
-

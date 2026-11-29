@@ -32,6 +32,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -169,6 +170,10 @@ fun ItemsListScreen(
 
     // Determine the selected date based on current page
     val selectedDate = pageToDate(pagerState.currentPage)
+    val dateStates by viewModel.dateUiStates.collectAsState()
+    val refreshingDates by viewModel.refreshingDates.collectAsState()
+    val selectedDateState = dateStates[selectedDate]
+    val showBanner = selectedDateState is UiState.Success && selectedDateState.data.isNotEmpty()
     val formattedDate = DateUtils.formatRelativeDate(context, selectedDate.toString())
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
@@ -280,9 +285,11 @@ fun ItemsListScreen(
             }
         },
         bottomBar = {
-            CollapsibleBannerAdView(
-                onUpgradeClick = { navController.navigate(Routes.Subscription.route) }
-            )
+            if (showBanner) {
+                CollapsibleBannerAdView(
+                    onUpgradeClick = { navController.navigate(Routes.Subscription.route) }
+                )
+            }
         }
     ) { paddingValues ->
         HorizontalPager(
@@ -291,109 +298,116 @@ fun ItemsListScreen(
         ) { page ->
             val pageDate = pageToDate(page)
 
-            val dateStates by viewModel.dateUiStates.collectAsState()
             val pageUiState: UiState<List<com.soccertips.predictx.data.model.ServerResponse>> =
                 dateStates[pageDate] ?: UiState.Loading
 
-            Box(modifier = Modifier.fillMaxSize()) {
-                when (pageUiState) {
-                    is UiState.Loading -> {
-                        LoadingIndicator(
-                            modifier = Modifier.align(Alignment.Center)
-                        )
-                    }
-
-                    is UiState.Error -> {
-                        ErrorMessage(
-                            message =
-                                stringResource(
-                                    R.string.failed_to_fetch_games_please_try_again_later
-                                ),
-                            onRetry = { viewModel.fetchItems(category.url, pageDate) },
-                            modifier = Modifier.align(Alignment.Center),
-                        )
-                    }
-
-                    is UiState.Success -> {
-                        val items = pageUiState.data
-                        if (items.isEmpty()) {
-                            Timber.tag("ItemsListScreen").d(
-                                "ItemsList cards count: 0 for category '${category.name}' on date $pageDate"
+            PullToRefreshBox(
+                isRefreshing = pageDate in refreshingDates,
+                onRefresh = { viewModel.retryItems(category.url, pageDate) },
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    when (pageUiState) {
+                        is UiState.Loading -> {
+                            LoadingIndicator(
+                                modifier = Modifier.align(Alignment.Center)
                             )
+                        }
+
+                        is UiState.Error -> {
                             ErrorMessage(
                                 message =
                                     stringResource(
-                                        R.string.no_games_found_for_the_selected_date
+                                        R.string.failed_to_fetch_games_please_try_again_later
                                     ),
-                                onRetry = { viewModel.fetchItems(category.url, pageDate) },
+                                onRetry = { viewModel.retryItems(category.url, pageDate) },
                                 modifier = Modifier.align(Alignment.Center),
                             )
-                        } else {
-                            // Show native ad after 5th item when there are 6+ items
-                            val showNativeAd = items.size >= 6
+                        }
 
-                            LaunchedEffect(items.size, pageDate) {
+                        is UiState.Success -> {
+                            val items = pageUiState.data
+                            if (items.isEmpty()) {
                                 Timber.tag("ItemsListScreen").d(
-                                    "ItemsList cards count: ${items.size} for category '${category.name}' on date $pageDate (showNativeAd: $showNativeAd)"
+                                    "ItemsList cards count: 0 for category '${category.name}' on date $pageDate"
                                 )
-                            }
+                                ErrorMessage(
+                                    message =
+                                        stringResource(
+                                            R.string.no_games_found_for_the_selected_date
+                                        ),
+                                    onRetry = { viewModel.retryItems(category.url, pageDate) },
+                                    isError = false,
+                                    modifier = Modifier.align(Alignment.Center),
+                                )
+                            } else {
+                                // Show native ad after 5th item when there are 6+ items
+                                val showNativeAd = items.size >= 6
 
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                itemsIndexed(items) { index, item ->
-                                    ItemCard(
-                                        item = item,
-                                        onClick = {
-                                            val fixtureRoute = Routes.FixtureDetails.createRoute(
-                                                item.fixtureId ?: ""
-                                            )
-                                            val activity = context.findActivity()
-                                            Timber.tag("ItemsListScreen").d(
-                                                "ItemCard clicked: index=$index (card ${index + 1} of ${items.size}), fixtureId=${item.fixtureId}, match='${item.homeTeam} vs ${item.awayTeam}', checking interstitial eligibility (interval=3)"
-                                            )
-                                            if (activity != null) {
-                                                interstitialAdManager.showIfEligibleByFrequency(activity, interval = 3) {
+                                LaunchedEffect(items.size, pageDate) {
+                                    Timber.tag("ItemsListScreen").d(
+                                        "ItemsList cards count: ${items.size} for category '${category.name}' on date $pageDate (showNativeAd: $showNativeAd)"
+                                    )
+                                }
+
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    itemsIndexed(items) { index, item ->
+                                        ItemCard(
+                                            item = item,
+                                            onClick = {
+                                                val fixtureRoute = Routes.FixtureDetails.createRoute(
+                                                    item.fixtureId ?: ""
+                                                )
+                                                val activity = context.findActivity()
+                                                Timber.tag("ItemsListScreen").d(
+                                                    "ItemCard clicked: index=$index (card ${index + 1} of ${items.size}), fixtureId=${item.fixtureId}, match='${item.homeTeam} vs ${item.awayTeam}', showing interstitial if ready"
+                                                )
+                                                if (activity != null) {
+                                                    interstitialAdManager.showInterstitialAdWithCallback(activity) {
+                                                        Timber.tag("ItemsListScreen").d(
+                                                            "ItemCard: Interstitial callback completed for fixtureId=${item.fixtureId} -> navigating to $fixtureRoute"
+                                                        )
+                                                        navController.navigate(fixtureRoute)
+                                                    }
+                                                } else {
                                                     Timber.tag("ItemsListScreen").d(
-                                                        "ItemCard: Interstitial callback completed for fixtureId=${item.fixtureId} -> navigating to $fixtureRoute"
+                                                        "ItemCard: Activity context is null -> navigating directly to $fixtureRoute"
                                                     )
                                                     navController.navigate(fixtureRoute)
                                                 }
-                                            } else {
-                                                Timber.tag("ItemsListScreen").d(
-                                                    "ItemCard: Activity context is null -> navigating directly to $fixtureRoute"
-                                                )
-                                                navController.navigate(fixtureRoute)
-                                            }
-                                        },
-                                        onFavoriteClick = { viewModel.toggleFavorite(item) },
-                                        viewModel = viewModel
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-
-                                    // Insert native ad after 5th item (index 4) and every 8 items thereafter in long lists
-                                    if (showNativeAd && (index == 4 || (index > 4 && (index - 4) % 8 == 0))) {
-                                        Timber.tag("ItemsListScreen").d(
-                                            "NativeAdItem inserted after card index $index (card count rendered so far: ${index + 1} of ${items.size})"
+                                            },
+                                            onFavoriteClick = { viewModel.toggleFavorite(item) },
+                                            viewModel = viewModel
                                         )
-                                        NativeAdItem()
                                         Spacer(modifier = Modifier.height(8.dp))
+
+                                        // Insert native ad after 5th item (index 4) and every 8 items thereafter in long lists
+                                        if (showNativeAd && (index == 4 || (index > 4 && (index - 4) % 8 == 0))) {
+                                            Timber.tag("ItemsListScreen").d(
+                                                "NativeAdItem inserted after card index $index (card count rendered so far: ${index + 1} of ${items.size})"
+                                            )
+                                            NativeAdItem()
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    is UiState.Empty -> {
-                        ErrorMessage(
-                            message = stringResource(R.string.no_games_found_for_the_selected_date),
-                            onRetry = { viewModel.fetchItems(category.url, pageDate) },
-                            modifier = Modifier.align(Alignment.Center),
-                        )
-                    }
+                        is UiState.Empty -> {
+                            ErrorMessage(
+                                message = stringResource(R.string.no_games_found_for_the_selected_date),
+                                isError = false,
+                                onRetry = { viewModel.retryItems(category.url, pageDate) },
+                                modifier = Modifier.align(Alignment.Center),
+                            )
+                        }
 
-                    is UiState.ShowSnackbar -> { /* Handled elsewhere */ }
+                        is UiState.ShowSnackbar -> { /* Handled elsewhere */ }
+                    }
                 }
             }
         }

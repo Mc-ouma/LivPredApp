@@ -49,7 +49,7 @@ fun ImageListItem(
         val cardElevation = CardDefaults.elevatedCardElevation(2.dp)
 
         // Use custom color if provided or extract from icon
-        val iconTint = colorHex?.let { Color(it.toColorInt()) } ?: MaterialTheme.colorScheme.primary
+        val iconTint = colorHex?.let { runCatching { Color(it.toColorInt()) }.getOrNull() } ?: MaterialTheme.colorScheme.primary
 
         // Create card color based on the icon tint with 15% opacity for the container
         val containerColor = iconTint.copy(alpha = 0.15f)
@@ -60,23 +60,21 @@ fun ImageListItem(
                 onClick = onClick,
                 colors = customCardColors,
                 elevation = cardElevation,
-                modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
+                modifier = Modifier.fillMaxWidth(),
         ) {
                 Column(Modifier.fillMaxWidth()) {
                         Box(
                                 modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(150.dp)
-                                        .padding(24.dp)
+                                        .height(88.dp)
+                                        .padding(16.dp)
                         ) {
                                 // Make the main icon larger and centered in the card
                                 Image(
                                         painter = painterResource(id = iconResId),
                                         contentDescription = null,
                                         modifier = Modifier
-                                                .size(112.dp)
+                                                .size(56.dp)
                                                 .align(Alignment.Center),
                                         contentScale = ContentScale.Fit,
                                         colorFilter = ColorFilter.tint(iconTint)
@@ -86,13 +84,15 @@ fun ImageListItem(
                         Text(
                                 text = name,
                                 textAlign = TextAlign.Center,
-                                maxLines = 1,
+                                maxLines = 2,
+                                minLines = 2,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = iconTint,
                                 modifier =
                                         Modifier
                                                 .fillMaxWidth()
-                                                .padding(vertical = 16.dp)
+                                                .padding(horizontal = 12.dp, vertical = 12.dp)
                                                 .wrapContentWidth(Alignment.CenterHorizontally),
                         )
                 }

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -59,7 +60,7 @@ class SharedViewModel @Inject constructor(
         val cachedData = cache.get(cacheKey)
         val currentTime = System.currentTimeMillis()
 
-        if (cachedData != null && cachedData.expiryTime > currentTime) {
+        if (cachedData != null && cachedData.data is UiState.Success && cachedData.expiryTime > currentTime) {
             // Use cached data if it's not expired
             stateFlow.value = cachedData.data
             Timber.d("Data fetched from cache for key: $cacheKey")
@@ -68,10 +69,13 @@ class SharedViewModel @Inject constructor(
             stateFlow.value = UiState.Loading
             try {
                 val result = dataFetcher()
-                cache.put(cacheKey, CachedData(result, currentTime + cacheDuration))
+                if (result is UiState.Success) {
+                    cache.put(cacheKey, CachedData(result, currentTime + cacheDuration))
+                }
                 stateFlow.value = result
                 Timber.d("Data fetched from network for key: $cacheKey")
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 stateFlow.value = UiState.Error(e.message ?: "Failed to fetch data")
                 Timber.e(e, "Error fetching data for key: $cacheKey")
             }
@@ -108,6 +112,7 @@ class SharedViewModel @Inject constructor(
                         val combinedFixtures = homeFixtures + awayFixtures
                         UiState.Success(combinedFixtures)
                     } catch (e: Exception) {
+                        if (e is CancellationException) throw e
                         UiState.Error(e.message ?: "An error occurred while fetching fixtures.")
                     }
                 },
@@ -133,9 +138,10 @@ class SharedViewModel @Inject constructor(
                         if (apiResponse.response.isNotEmpty()) {
                             UiState.Success(apiResponse.response[0].league.standings.flatten())
                         } else {
-                            UiState.Error("No standings found")
+                            UiState.Empty
                         }
                     } catch (e: Exception) {
+                        if (e is CancellationException) throw e
                         UiState.Error(e.message ?: "Failed to fetch standings")
                     }
                 },

@@ -498,4 +498,18 @@
     <string name="exact_alarm_permission_message">This app requires permission to schedule exact alarms. Please grant the permission in the settings.</string>
     <string name="go_to_settings">Go to Settings</string>
     <string name="unable_to_open_settings">Unable to open settings</string>
+    <string name="match_status_finished">Full time</string>
+    <string name="match_status_after_extra_time">After extra time</string>
+    <string name="match_status_penalties">After penalties</string>
+    <string name="match_status_half_time">Half time</string>
+    <string name="match_status_live">Live</string>
+    <string name="match_status_postponed">Postponed</string>
+    <string name="match_status_cancelled">Cancelled</string>
+    <string name="match_status_upcoming">Upcoming</string>
+    <string name="more_options">More options</string>
+    <string name="favorites_empty_hint">Tap the heart on a match to save it here.</string>
+    <string name="browse_tips">Browse tips</string>
+    <string name="menu_preferences">Preferences</string>
+    <string name="menu_support">Help and community</string>
+    <string name="no_lineups_available_yet">Lineups are not available yet. Check again closer to kick-off.</string>
 </resources>

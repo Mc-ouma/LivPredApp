@@ -143,12 +143,19 @@ fun AppNavigation(
 
         composable(Routes.Home.route) { HomeScreen(navController = navController) }
         composable(Routes.Categories.route) { CategoriesScreen(navController = navController) }
-        composable(Routes.Favorites.route) { FavoritesScreen(navController = navController) }
+        composable(Routes.Favorites.route) {
+            FavoritesScreen(navController = navController, onBrowseTips = {
+                navController.navigate(Routes.Home.route) {
+                    popUpTo(Routes.Home.route) { inclusive = true }
+                    launchSingleTop = true
+                }
+            })
+        }
 
         composable(
             Routes.ItemsList.route,
             arguments =
-                listOf(navArgument("categoryId") { type = NavType.Companion.StringType }),
+                listOf(navArgument("categoryId") { type = NavType.StringType }),
         ) { backStackEntry ->
             val categoryId = backStackEntry.arguments?.getString("categoryId") ?: ""
             val decodeUrl = URLDecoder.decode(categoryId, "UTF-8")

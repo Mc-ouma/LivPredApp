@@ -135,10 +135,10 @@ fun CategoriesScreen(
                     val targetRoute = Routes.ItemsList.createRoute(encodedUrl)
                     val act = activity ?: context.findActivity()
                     Timber.tag("CategoriesScreen").d(
-                        "onCategoryClick: Category '${category.name}' clicked (url='${category.url}'), checking interstitial eligibility (interval=3)"
+                        "onCategoryClick: Category '${category.name}' clicked (url='${category.url}'), showing interstitial if ready"
                     )
                     if (act != null) {
-                        interstitialAdManager.showIfEligibleByFrequency(act, interval = 3) {
+                        interstitialAdManager.showInterstitialAdWithCallback(act) {
                             Timber.tag("CategoriesScreen").d(
                                 "onCategoryClick: Interstitial callback completed for category '${category.name}' -> navigating to $targetRoute"
                             )

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_status_finished">Terminata</string>
+    <string name="match_status_after_extra_time">Dopo i supplementari</string>
+    <string name="match_status_penalties">Dopo i rigori</string>
+    <string name="match_status_half_time">Intervallo</string>
+    <string name="match_status_live">In diretta</string>
+    <string name="match_status_postponed">Rinviata</string>
+    <string name="match_status_cancelled">Annullata</string>
+    <string name="match_status_upcoming">In programma</string>
+    <string name="more_options">Altre opzioni</string>
+    <string name="favorites_empty_hint">Tocca il cuore su una partita per salvarla qui.</string>
+    <string name="browse_tips">Vedi pronostici</string>
+    <string name="menu_preferences">Preferenze</string>
+    <string name="menu_support">Aiuto e community</string>
+    <string name="no_lineups_available_yet">Le formazioni non sono ancora disponibili. Ricontrolla poco prima del calcio di inizio.</string>
+</resources>

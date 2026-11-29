@@ -60,9 +60,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.soccertips.predictx.Menu
 import com.soccertips.predictx.R
-import com.soccertips.predictx.admob.AdManagerEntryPoint
 import com.soccertips.predictx.admob.CollapsibleBannerAdView
-import com.soccertips.predictx.admob.InterstitialAdManager
 import com.soccertips.predictx.admob.NativeAdItem
 import com.soccertips.predictx.admob.findActivity
 import com.soccertips.predictx.data.model.Category
@@ -72,7 +70,6 @@ import com.soccertips.predictx.ui.components.DateUtils
 import com.soccertips.predictx.ui.components.ErrorMessage
 import com.soccertips.predictx.ui.components.LoadingIndicator
 import com.soccertips.predictx.viewmodel.ItemsListViewModel
-import dagger.hilt.android.EntryPointAccessors
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import timber.log.Timber
@@ -86,44 +83,7 @@ fun ItemsListScreen(
     categories: List<Category>,
     viewModel: ItemsListViewModel = hiltViewModel(),
 ) {
-    // Access the interstitial ad manager via LocalContext and get the application context
     val context = LocalContext.current
-    val interstitialAdManager = remember {
-        EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            AdManagerEntryPoint::class.java
-        )
-            .interstitialAdManager()
-    }
-
-    // Get the real-time ad readiness state
-    val isAdReady by interstitialAdManager.isAdReady.collectAsState()
-
-    // Ensure the activity context is set on the interstitial ad manager
-    // and preload interstitial ad if not already loaded
-    LaunchedEffect(Unit) {
-        val activity = context.findActivity()
-        if (activity != null) {
-            interstitialAdManager.setActivityContext(activity)
-
-            // Only trigger load if ad is not ready and not currently loading
-            if (!interstitialAdManager.isAdReady.value && !interstitialAdManager.isCurrentlyLoading()) {
-                Timber.tag("InterstitialAd").d("ItemsListScreen: Ad not ready, triggering load")
-                interstitialAdManager.forceLoadAd()
-            } else {
-                Timber.tag("InterstitialAd").d("ItemsListScreen: Ad already ready or loading")
-            }
-
-            Timber.d("InterstitialAdManager activity context set in ItemsListScreen")
-        } else {
-            Timber.w("Could not find Activity context in ItemsListScreen")
-        }
-    }
-
-    // Log ad readiness changes for debugging
-    LaunchedEffect(isAdReady) {
-        Timber.tag("InterstitialAd").d("ItemsListScreen: Ad ready state changed to $isAdReady")
-    }
     val category =
         remember(categoryId) { categories.find { it.url == categoryId } } ?: categories.first()
 
@@ -361,23 +321,7 @@ fun ItemsListScreen(
                                                 val fixtureRoute = Routes.FixtureDetails.createRoute(
                                                     item.fixtureId ?: ""
                                                 )
-                                                val activity = context.findActivity()
-                                                Timber.tag("ItemsListScreen").d(
-                                                    "ItemCard clicked: index=$index (card ${index + 1} of ${items.size}), fixtureId=${item.fixtureId}, match='${item.homeTeam} vs ${item.awayTeam}', showing interstitial if ready"
-                                                )
-                                                if (activity != null) {
-                                                    interstitialAdManager.showInterstitialAdWithCallback(activity) {
-                                                        Timber.tag("ItemsListScreen").d(
-                                                            "ItemCard: Interstitial callback completed for fixtureId=${item.fixtureId} -> navigating to $fixtureRoute"
-                                                        )
-                                                        navController.navigate(fixtureRoute)
-                                                    }
-                                                } else {
-                                                    Timber.tag("ItemsListScreen").d(
-                                                        "ItemCard: Activity context is null -> navigating directly to $fixtureRoute"
-                                                    )
-                                                    navController.navigate(fixtureRoute)
-                                                }
+                                                navController.navigate(fixtureRoute)
                                             },
                                             onFavoriteClick = { viewModel.toggleFavorite(item) },
                                             viewModel = viewModel

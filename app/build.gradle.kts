@@ -33,7 +33,11 @@ if (dotEnvFile.exists()) {
 
 ApplicationExtension::class.java.cast(extensions.getByName("android")).apply {
     namespace = "com.soccertips.predictx"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
+    }
 
     buildFeatures {
         buildConfig = true
@@ -44,8 +48,8 @@ ApplicationExtension::class.java.cast(extensions.getByName("android")).apply {
         applicationId = "com.soccertips.predictx"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 38
-        versionName = "2.1.3 (38)"
+        versionCode = 39
+        versionName = "2.1.3 (39)"
 
         buildConfigField("boolean", "DEBUG", "true")
 

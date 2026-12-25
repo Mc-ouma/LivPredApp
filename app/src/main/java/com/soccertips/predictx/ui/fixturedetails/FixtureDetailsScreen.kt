@@ -77,6 +77,9 @@ import com.soccertips.predictx.data.model.Team
 import com.soccertips.predictx.navigation.Routes
 import com.soccertips.predictx.ui.FixtureDetailsUiState
 import com.soccertips.predictx.ui.UiState
+import com.soccertips.predictx.ui.components.PagerSettledHaptics
+import com.soccertips.predictx.ui.components.SwissScrollableSwipeTabs
+import com.soccertips.predictx.ui.components.swissPagerPageTransition
 import androidx.activity.compose.BackHandler
 import com.soccertips.predictx.admob.BannerAdView
 import com.soccertips.predictx.viewmodel.FixtureDetailsViewModel
@@ -158,41 +161,49 @@ fun FixtureDetailsScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        containerColor = com.soccertips.predictx.ui.theme.ObsidianVoid,
         topBar = {
-            TopAppBar(
-                title = {
-                    val fixtureDetails =
-                        (uiState as? FixtureDetailsUiState.Success)?.fixtureDetails
-                    if (fixtureDetails != null) {
-                        FixtureTopBarContent(
-                            showFixtureScore = true,
-                            fixtureDetails = fixtureDetails
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackNavigate) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Default.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                },
-                actions = {
-                    Menu(
-                        onNavigateToSubscription = {
-                            navController.navigate(com.soccertips.predictx.navigation.Routes.Subscription.route)
+            Column {
+                TopAppBar(
+                    title = {
+                        val fixtureDetails =
+                            (uiState as? FixtureDetailsUiState.Success)?.fixtureDetails
+                        if (fixtureDetails != null) {
+                            Text(
+                                text = fixtureDetails.league.name.uppercase(),
+                                style = com.soccertips.predictx.ui.theme.FultraMonoLabel,
+                                color = com.soccertips.predictx.ui.theme.SwissMuted,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
                         }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBackNavigate) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Default.ArrowBack,
+                                contentDescription = stringResource(R.string.back),
+                                tint = com.soccertips.predictx.ui.theme.SwissWhite
+                            )
+                        }
+                    },
+                    actions = {
+                        Menu(
+                            onNavigateToSubscription = {
+                                navController.navigate(com.soccertips.predictx.navigation.Routes.Subscription.route)
+                            }
+                        )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = com.soccertips.predictx.ui.theme.ObsidianVoid,
+                        scrolledContainerColor = com.soccertips.predictx.ui.theme.ObsidianVoid
                     )
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor =
-                            MaterialTheme.colorScheme.surfaceColorAtElevation(
-                                3.dp
-                            ),
-                    )
-            )
+                )
+                androidx.compose.material3.HorizontalDivider(
+                    thickness = 1.dp,
+                    color = com.soccertips.predictx.ui.theme.ObsidianHairline
+                )
+            }
         },
         bottomBar = {
             if (uiState is FixtureDetailsUiState.Success) {
@@ -312,114 +323,57 @@ fun FixtureDetailsTabs(
     val season = fixtureDetails.league.season.toString()
     val leagueId = fixtureDetails.league.id.toString()
     val pagerState = rememberPagerState(pageCount = { pages.size })
-    val coroutineScope = rememberCoroutineScope()
+    val titles = pages.map { stringResource(id = it.titleResId) }
 
-    // Remember the current tab to avoid unnecessary data fetching
-    var currentTab by remember { mutableStateOf(0) }
-
-    Column(modifier = modifier) {
-        // TabRow with PagerState
-        SecondaryScrollableTabRow(
-            selectedTabIndex = pagerState.currentPage,
-            modifier = Modifier.fillMaxWidth(),
-            edgePadding = 16.dp,
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            divider = { /* No divider */ }
-        ) {
-            pages.forEachIndexed { index, page ->
-                val title = stringResource(id = page.titleResId)
-                val icon =
-                    when (page) {
-                        FixtureDetailsScreenPage.MATCH_DETAILS -> Icons.Default.SportsSoccer
-                        FixtureDetailsScreenPage.STATISTICS -> Icons.Default.BarChart
-                        FixtureDetailsScreenPage.HEAD_TO_HEAD ->
-                            Icons.AutoMirrored.Default.CompareArrows
-
-                        FixtureDetailsScreenPage.LINEUPS -> Icons.Default.People
-                        FixtureDetailsScreenPage.STANDINGS -> Icons.AutoMirrored.Default.List
-                        FixtureDetailsScreenPage.SUMMARY -> Icons.Default.Summarize
+    // Fetch tab data when user settles on a tab (prevents wasted calls & jank during fast swipes)
+    LaunchedEffect(pagerState, fixtureId) {
+        androidx.compose.runtime.snapshotFlow { pagerState.settledPage }
+            .collect { pageIndex ->
+                when (pages[pageIndex]) {
+                    FixtureDetailsScreenPage.STATISTICS -> {
+                        viewModel.fetchFixtureStats(fixtureId, homeTeamId, awayTeamId, context)
                     }
-                Tab(
-                    selected = pagerState.currentPage == index,
-                    onClick = {
-                        coroutineScope.launch { pagerState.animateScrollToPage(index) }
-                    },
-                    text = {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1
-                            )
-                        }
-                    },
-                    selectedContentColor = MaterialTheme.colorScheme.primary,
-                    unselectedContentColor =
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                )
-            }
-        }
 
-        // HorizontalPager that syncs with TabRow
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxWidth(),
-            userScrollEnabled = true,
-            beyondViewportPageCount = 0,
-            key = { pages[it].name }
-        ) { pageIndex ->
-            // Only fetch data if moving to a different tab
-            LaunchedEffect(pageIndex) {
-                if (currentTab != pageIndex) {
-                    currentTab = pageIndex
-
-                    val fixtureId = fixtureDetails.fixture.id.toString()
-                    val homeTeamId = fixtureDetails.teams.home.id.toString()
-                    val awayTeamId = fixtureDetails.teams.away.id.toString()
-
-                    when (pages[pageIndex]) {
-                        FixtureDetailsScreenPage.STATISTICS -> {
-                            viewModel.fetchFixtureStats(fixtureId, homeTeamId, awayTeamId, context)
-                        }
-
-                        FixtureDetailsScreenPage.HEAD_TO_HEAD -> {
-                            viewModel.fetchHeadToHead(homeTeamId, awayTeamId, context)
-                        }
-
-                        FixtureDetailsScreenPage.LINEUPS -> {
-                            viewModel.fetchLineups(fixtureId, context)
-                        }
-
-                        FixtureDetailsScreenPage.SUMMARY -> {
-                            viewModel.fetchFixtureEvents(fixtureId, context)
-                        }
-
-                        else -> {
-                            /* No additional data needed */
-                        }
+                    FixtureDetailsScreenPage.HEAD_TO_HEAD -> {
+                        viewModel.fetchHeadToHead(homeTeamId, awayTeamId, context)
                     }
+
+                    FixtureDetailsScreenPage.LINEUPS -> {
+                        viewModel.fetchLineups(fixtureId, context)
+                    }
+
+                    FixtureDetailsScreenPage.SUMMARY -> {
+                        viewModel.fetchFixtureEvents(fixtureId, context)
+                    }
+
+                    else -> Unit
                 }
             }
+    }
 
-            AnimatedContent(
-                targetState = pageIndex,
-                transitionSpec = {
-                    slideInHorizontally(animationSpec = tween(300)) { direction ->
-                        direction * 30
-                    } + fadeIn(animationSpec = tween(300)) togetherWith
-                            fadeOut(animationSpec = tween(200))
-                },
-                label = "Tab Content Transition"
-            ) { targetPageIndex ->
-                // Render the appropriate tab content
-                when (pages[targetPageIndex]) {
+    PagerSettledHaptics(pagerState)
+
+    Column(modifier = modifier) {
+        SwissScrollableSwipeTabs(
+            titles = titles,
+            pagerState = pagerState,
+            showIndexNumbers = true
+        )
+
+        // Smooth HorizontalPager with 1-page prefetch and flat editorial alpha transition
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            userScrollEnabled = true,
+            beyondViewportPageCount = 1,
+            key = { pages[it].name }
+        ) { pageIndex ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .swissPagerPageTransition(pagerState, pageIndex)
+            ) {
+                when (pages[pageIndex]) {
                     FixtureDetailsScreenPage.MATCH_DETAILS -> {
                         val predictionsState by viewModel.predictionsState.collectAsState()
                         FixtureMatchDetailsTab(
@@ -436,8 +390,10 @@ fun FixtureDetailsTabs(
 
                     FixtureDetailsScreenPage.STATISTICS -> {
                         val fixtureStatsState by viewModel.fixtureStatsState.collectAsState()
-                        FixtureStatisticsTab(fixtureStatsState = fixtureStatsState,
-                            onRetry = { viewModel.fetchFixtureStats(fixtureId, homeTeamId, awayTeamId, context) })
+                        FixtureStatisticsTab(
+                            fixtureStatsState = fixtureStatsState,
+                            onRetry = { viewModel.fetchFixtureStats(fixtureId, homeTeamId, awayTeamId, context) }
+                        )
                     }
 
                     FixtureDetailsScreenPage.HEAD_TO_HEAD -> {
@@ -451,8 +407,10 @@ fun FixtureDetailsTabs(
 
                     FixtureDetailsScreenPage.LINEUPS -> {
                         val lineupsState by viewModel.lineupsState.collectAsState()
-                        FixtureLineupsTab(lineupsState = lineupsState,
-                            onRetry = { viewModel.fetchLineups(fixtureId, context, forceRefresh = true) })
+                        FixtureLineupsTab(
+                            lineupsState = lineupsState,
+                            onRetry = { viewModel.fetchLineups(fixtureId, context, forceRefresh = true) }
+                        )
                     }
 
                     FixtureDetailsScreenPage.STANDINGS -> {

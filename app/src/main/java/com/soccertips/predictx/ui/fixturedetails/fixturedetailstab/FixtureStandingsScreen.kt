@@ -1,5 +1,6 @@
 package com.soccertips.predictx.ui.fixturedetails.fixturedetailstab
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -10,55 +11,61 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.soccertips.predictx.R
 import com.soccertips.predictx.data.model.standings.TeamStanding
-import com.soccertips.predictx.ui.theme.LocalCardColors
-import com.soccertips.predictx.ui.theme.LocalCardElevation
+import com.soccertips.predictx.ui.theme.FultraMonoLabel
+import com.soccertips.predictx.ui.theme.FultraMonoValue
+import com.soccertips.predictx.ui.theme.ObsidianHairline
+import com.soccertips.predictx.ui.theme.ObsidianSurface
+import com.soccertips.predictx.ui.theme.ObsidianSurfaceHigh
+import com.soccertips.predictx.ui.theme.ObsidianVoid
+import com.soccertips.predictx.ui.theme.SignalNegative
+import com.soccertips.predictx.ui.theme.SwissMuted
+import com.soccertips.predictx.ui.theme.SwissSubtle
+import com.soccertips.predictx.ui.theme.SwissWhite
+import com.soccertips.predictx.ui.theme.VoltLime
+import com.soccertips.predictx.ui.theme.VoltLimeBorder
+import com.soccertips.predictx.ui.theme.VoltLimeSurface
 
 @Composable
 fun FixtureStandingsScreen(
-        standings: List<TeamStanding>,
-        teamId1: Int,
-        teamId2: Int,
+    standings: List<TeamStanding>,
+    teamId1: Int,
+    teamId2: Int,
 ) {
     val groupedStandings = standings.groupBy { it.group }
 
     LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ObsidianVoid),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         groupedStandings.forEach { (groupName, groupStandings) ->
             item {
                 ModernGroupCard(
-                        groupName = groupName,
-                        standings = groupStandings,
-                        highlightedTeamIds = listOf(teamId1, teamId2)
+                    groupName = groupName,
+                    standings = groupStandings,
+                    highlightedTeamIds = listOf(teamId1, teamId2)
                 )
             }
         }
@@ -67,51 +74,46 @@ fun FixtureStandingsScreen(
 
 @Composable
 fun ModernGroupCard(
-        groupName: String,
-        standings: List<TeamStanding>,
-        highlightedTeamIds: List<Int>
+    groupName: String,
+    standings: List<TeamStanding>,
+    highlightedTeamIds: List<Int>
 ) {
-    val cardColors = LocalCardColors.current
-    val cardElevation = LocalCardElevation.current
-
-    Card(colors = cardColors, elevation = cardElevation, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    Surface(
+        color = ObsidianSurface,
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, ObsidianHairline),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             // Group Header
             Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(bottom = 16.dp)
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(ObsidianSurfaceHigh)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
-                Icon(
-                        imageVector = Icons.Default.EmojiEvents,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                )
+                Box(modifier = Modifier.size(6.dp).background(VoltLime))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                        text = groupName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                    text = groupName.uppercase(),
+                    style = FultraMonoLabel,
+                    fontWeight = FontWeight.Bold,
+                    color = SwissWhite
                 )
             }
 
-            // Column Headers
+            HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
             StandingsHeader()
+            HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Team Rows
             standings.forEachIndexed { index, teamStanding ->
                 ModernTeamRow(
-                        teamStanding = teamStanding,
-                        isHighlighted = teamStanding.team.id in highlightedTeamIds
+                    teamStanding = teamStanding,
+                    isHighlighted = teamStanding.team.id in highlightedTeamIds
                 )
-
                 if (index < standings.size - 1) {
-                    HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
+                    HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
                 }
             }
         }
@@ -121,51 +123,39 @@ fun ModernGroupCard(
 @Composable
 fun StandingsHeader() {
     Row(
-            modifier =
-                    Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                            )
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(ObsidianVoid)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        // Rank
         Text(
-                text = "#",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.width(28.dp),
-                textAlign = TextAlign.Center
+            text = "#",
+            style = FultraMonoLabel,
+            color = SwissSubtle,
+            modifier = Modifier.width(24.dp),
+            textAlign = TextAlign.Center
         )
-
-        Spacer(modifier = Modifier.width(4.dp))
-
-        // Team
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
-                text = stringResource(R.string.team),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f)
+            text = stringResource(R.string.team).uppercase(),
+            style = FultraMonoLabel,
+            color = SwissSubtle,
+            modifier = Modifier.weight(1f)
         )
-
-        Spacer(modifier = Modifier.width(4.dp))
-
-        // Stats
-        listOf("P", "W", "D", "L", "GD", "Pts").forEach { header ->
+        listOf("P", "W", "D", "L", "GD", "PTS").forEach { header ->
             Text(
-                    text = header,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier =
-                            Modifier.width(
-                                    if (header == "Pts") 36.dp
-                                    else if (header == "GD") 30.dp else 28.dp
-                            ),
-                    textAlign = TextAlign.Center
+                text = header,
+                style = FultraMonoLabel,
+                color = if (header == "PTS") VoltLime else SwissSubtle,
+                modifier = Modifier.width(
+                    when (header) {
+                        "PTS" -> 34.dp
+                        "GD" -> 30.dp
+                        else -> 24.dp
+                    }
+                ),
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -173,128 +163,64 @@ fun StandingsHeader() {
 
 @Composable
 fun ModernTeamRow(teamStanding: TeamStanding, isHighlighted: Boolean) {
-    val backgroundColor =
-            when {
-                isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                else -> Color.Transparent
-            }
-
-    val borderColor =
-            when {
-                isHighlighted -> MaterialTheme.colorScheme.primary
-                else -> Color.Transparent
-            }
+    val rowBg = if (isHighlighted) VoltLimeSurface else Color.Transparent
 
     Row(
-            modifier =
-                    Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(backgroundColor)
-                            .then(
-                                    if (isHighlighted) {
-                                        Modifier.border(
-                                                width = 2.dp,
-                                                color = borderColor,
-                                                shape = RoundedCornerShape(8.dp)
-                                        )
-                                    } else Modifier
-                            )
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(rowBg)
+            .then(
+                if (isHighlighted) Modifier.border(1.dp, VoltLimeBorder) else Modifier
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        // Rank with badge
-        Box(modifier = Modifier.width(28.dp), contentAlignment = Alignment.Center) {
-            val rankColor =
-                    when (teamStanding.rank) {
-                        1 -> Color(0xFFFFD700) // Gold
-                        2 -> Color(0xFFC0C0C0) // Silver
-                        3 -> Color(0xFFCD7F32) // Bronze
-                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                    }
+        Text(
+            text = teamStanding.rank.toString().padStart(2, '0'),
+            style = FultraMonoLabel,
+            color = if (teamStanding.rank <= 4 || isHighlighted) VoltLime else SwissMuted,
+            modifier = Modifier.width(24.dp),
+            textAlign = TextAlign.Center
+        )
 
-            if (teamStanding.rank <= 3) {
-                Box(
-                        modifier =
-                                Modifier.size(24.dp)
-                                        .clip(CircleShape)
-                                        .background(rankColor.copy(alpha = 0.2f)),
-                        contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                            text = "${teamStanding.rank}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = rankColor
-                    )
-                }
-            } else {
-                Text(
-                        text = "${teamStanding.rank}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
-                )
-            }
+        Spacer(modifier = Modifier.width(6.dp))
+
+        Text(
+            text = teamStanding.team.name,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.Medium,
+            color = SwissWhite,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+
+        StatCell(teamStanding.all.played.toString(), 24.dp, SwissMuted)
+        StatCell(teamStanding.all.win.toString(), 24.dp, SwissWhite)
+        StatCell(teamStanding.all.draw.toString(), 24.dp, SwissMuted)
+        StatCell(teamStanding.all.lose.toString(), 24.dp, SwissMuted)
+
+        val gdColor = when {
+            teamStanding.goalsDiff > 0 -> VoltLime
+            teamStanding.goalsDiff < 0 -> SignalNegative
+            else -> SwissMuted
         }
+        StatCell(
+            value = if (teamStanding.goalsDiff > 0) "+${teamStanding.goalsDiff}" else "${teamStanding.goalsDiff}",
+            width = 30.dp,
+            color = gdColor
+        )
 
-        Spacer(modifier = Modifier.width(4.dp))
-
-        // Team Name
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                    text = teamStanding.team.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontSize = 14.sp,
-                    fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = 16.sp
-            )
-        }
-
-        Spacer(modifier = Modifier.width(4.dp))
-
-        // Statistics
-        StatCell(teamStanding.all.played.toString(), 28.dp)
-        StatCell(teamStanding.all.win.toString(), 28.dp, Color(0xFF4CAF50))
-        StatCell(teamStanding.all.draw.toString(), 28.dp, Color(0xFFFF9800))
-        StatCell(teamStanding.all.lose.toString(), 28.dp, Color(0xFFF44336))
-
-        // Goal Difference with indicator
-        Box(modifier = Modifier.width(30.dp), contentAlignment = Alignment.Center) {
-            val gdColor =
-                    when {
-                        teamStanding.goalsDiff > 0 -> Color(0xFF4CAF50)
-                        teamStanding.goalsDiff < 0 -> Color(0xFFF44336)
-                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                    }
-
-            Text(
-                    text =
-                            if (teamStanding.goalsDiff > 0) "+${teamStanding.goalsDiff}"
-                            else "${teamStanding.goalsDiff}",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = gdColor,
-                    textAlign = TextAlign.Center
-            )
-        }
-
-        // Points with emphasis
         Box(
-                modifier =
-                        Modifier.width(36.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
-                                .padding(vertical = 4.dp),
-                contentAlignment = Alignment.Center
+            modifier = Modifier.width(34.dp),
+            contentAlignment = Alignment.Center
         ) {
             Text(
-                    text = "${teamStanding.points}",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center
+                text = "${teamStanding.points}",
+                style = FultraMonoValue,
+                fontWeight = FontWeight.Bold,
+                color = if (isHighlighted) VoltLime else SwissWhite,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -302,17 +228,16 @@ fun ModernTeamRow(teamStanding: TeamStanding, isHighlighted: Boolean) {
 
 @Composable
 fun StatCell(
-        value: String,
-        width: androidx.compose.ui.unit.Dp,
-        color: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+    value: String,
+    width: Dp,
+    color: Color = SwissWhite
 ) {
     Box(modifier = Modifier.width(width), contentAlignment = Alignment.Center) {
         Text(
-                text = value,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = color,
-                textAlign = TextAlign.Center
+            text = value,
+            style = FultraMonoLabel,
+            color = color,
+            textAlign = TextAlign.Center
         )
     }
 }

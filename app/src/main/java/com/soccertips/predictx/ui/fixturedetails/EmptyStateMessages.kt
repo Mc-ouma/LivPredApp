@@ -41,8 +41,16 @@ fun ErrorScreen(paddingValues: PaddingValues, message: String, onRetry: () -> Un
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(24.dp))
-            Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+            Spacer(modifier = Modifier.height(20.dp))
+            Button(
+                onClick = onRetry,
+                shape = MaterialTheme.shapes.small
+            ) {
+                Text(
+                    stringResource(R.string.retry).uppercase(),
+                    style = com.soccertips.predictx.ui.theme.FultraMonoLabel
+                )
+            }
         }
     }
 }

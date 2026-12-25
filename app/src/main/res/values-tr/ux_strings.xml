@@ -10,7 +10,7 @@
     <string name="match_status_upcoming">Yaklaşan</string>
     <string name="more_options">Diğer seçenekler</string>
     <string name="favorites_empty_hint">Bir maçı buraya kaydetmek için kalbe dokunun.</string>
-    <string name="browse_tips">Tahminlere göz at</string>
+    <string name="browse_tips">Maçlara göz at</string>
     <string name="menu_preferences">Tercihler</string>
     <string name="menu_support">Yardım ve topluluk</string>
     <string name="no_lineups_available_yet">Kadrolar henüz mevcut değil. Maçın başlamasına yakın tekrar kontrol edin.</string>

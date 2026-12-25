@@ -74,6 +74,8 @@ fun PlayerItem(player: Player) {
     Card(
             colors = cardColors,
             elevation = cardElevation,
+            shape = MaterialTheme.shapes.small,
+            border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
     ) {
         Row(

@@ -29,7 +29,7 @@
     <string name="category">Categoria</string>
 
     <!-- Navigation and UI -->
-    <string name="categories">Categorie</string>
+    <string name="categories">Hub Partite</string>
     <string name="favorites">Preferiti</string>
     <string name="saved">Salvato</string>
     <string name="information">Informazioni</string>
@@ -55,14 +55,14 @@
     <string name="other_feedback">Altro feedback</string>
 
     <!-- Prediction Categories -->
-    <string name="over_under">Over/Under</string>
-    <string name="btts">Entrambe segnano</string>
-    <string name="daily_2_odds">Quote giornaliere 2</string>
-    <string name="combo">Multipla</string>
-    <string name="ht_ft">PT/FT</string>
-    <string name="home_away">Casa/Trasferta</string>
-    <string name="daily_bonus">Bonus giornaliero</string>
-    <string name="extra_picks">Selezioni extra</string>
+    <string name="over_under">Metriche Gol</string>
+    <string name="btts">Entrambe Segnano</string>
+    <string name="daily_2_odds">Indice Principale</string>
+    <string name="combo">Focus Multi-Partita</string>
+    <string name="ht_ft">Primo / Finale</string>
+    <string name="home_away">Casa e Trasferta</string>
+    <string name="daily_bonus">Partite in Evidenza</string>
+    <string name="extra_picks">Selezione Estesa</string>
 
     <!-- Prediction Carousel -->
     <string name="goals_for">Gol fatti:</string>
@@ -85,7 +85,7 @@
     <string name="no_head_to_head_history_available">Nessuno storico scontri diretti disponibile</string>
     <string name="draws_format">Pareggi: %d</string>
     <string name="last_5_matches">Ultime 5 Partite</string>
-    <string name="match_prediction_overview">Panoramica Pronostico Partita</string>
+    <string name="match_prediction_overview">Modello di Probabilità</string>
     <string name="team_wins_format">%s: %d</string>
     <string name="goals_analysis">Analisi Gol</string>
     <string name="home__">Casa: %1$s</string>
@@ -105,7 +105,7 @@
     <string name="no_data_available">Nessun dato disponibile</string>
     <string name="removed_from_favorites">Rimosso dai preferiti</string>
     <string name="undo">Annulla</string>
-    <string name="no_categories_available">Nessuna categoria disponibile. Unisciti al nostro canale Telegram per aggiornamenti.</string>
+    <string name="no_categories_available">Nessun indice disponibile al momento. Controlla la connessione e riprova.</string>
     <string name="failed_to_fetch_data">Impossibile recuperare i dati</string>
     <string name="error_loading_categories">Errore nel caricamento delle categorie</string>
     <string name="no_standings_found">Nessuna classifica trovata</string>
@@ -122,7 +122,7 @@
     <string name="final_score_format">Risultato finale: %d - %d</string>
     <string name="league_format">Campionato: %s</string>
     <string name="date_format">Data: %s Ora: %s</string>
-    <string name="your_pick_format">La tua scelta: %s</string>
+    <string name="your_pick_format">Proiezione: %s</string>
     <string name="vs">VS</string>
 
     <!-- Content Descriptions -->
@@ -147,17 +147,17 @@
     <string name="logo_pulse">logoPulse</string>
     <string name="pulse_animation">pulseAnimation</string>
     <string name="tab_content_transition">Transizione contenuto tab</string>
-    <string name="home_categories">Home</string>
+    <string name="home_categories">Partite</string>
 
     <!-- Fixture Details Strings -->
     <string name="loading">Caricamento…</string>
-    <string name="no_predictions_available">Nessuna previsione disponibile.</string>
+    <string name="no_predictions_available">Nessuna analisi disponibile al momento.</string>
     <string name="no_fixtures_available">Nessuna partita disponibile</string>
     <string name="no_head_to_head_data_available">Nessun dato H2H disponibile</string>
     <string name="no_events_available">Nessun evento disponibile</string>
     <string name="no_standings_available">Nessuna classifica disponibile</string>
     <string name="date_unavailable">Data non disponibile</string>
-    <string name="watch_ad_for_extra_predictions">Guarda pubblicità per previsioni extra</string>
+    <string name="watch_ad_for_extra_predictions">Guarda un annuncio per analisi extra</string>
     <string name="stats">Statistiche</string>
     <string name="na">N/D</string>
     <string name="substitutes">Sostituti</string>
@@ -182,7 +182,7 @@
     
     <!-- Daily Reminder Notifications -->
     <string name="daily_reminder_channel_name">Promemoria Giornalieri</string>
-    <string name="daily_reminder_channel_description">Promemoria giornalieri su previsioni e partite</string>
+    <string name="daily_reminder_channel_description">Promemoria giornalieri su partite e statistiche calcistiche</string>
     
     <!-- Notification Channels -->
     <string name="match_reminder_channel_name">Promemoria Partite</string>
@@ -191,31 +191,31 @@
     <string name="match_updates_channel_description">Aggiornamenti live e punteggi</string>
     <string name="fcm_channel_name">Notifiche FCM</string>
     <string name="fcm_channel_description">Notifiche da Firebase Cloud Messaging</string>
-    <string name="betting_success_channel_name">Notifiche di Successo</string>
-    <string name="betting_success_channel_description">Notifiche per giorni di scommesse riuscite</string>
+    <string name="betting_success_channel_name">Report di Precisione</string>
+    <string name="betting_success_channel_description">Riepiloghi quando le analisi giornaliere raggiungono la piena precisione</string>
     
-    <string name="daily_reminder_title">⚽ Avviso Giorno di Partita!</string>
-    <string name="daily_reminder_body">🔥 Le previsioni calde sono pronte! Non perdere le scommesse vincenti di oggi 🏆</string>
-    <string name="afternoon_reminder_title">🎯 Partite in Arrivo!</string>
-    <string name="afternoon_reminder_body">⏰ Il prime time sta per iniziare! Controlla le tue previsioni prima che sia troppo tardi 💪</string>
+    <string name="daily_reminder_title">Analisi di Giornata Pronte</string>
+    <string name="daily_reminder_body">Statistiche, stato di forma e proiezioni di oggi sono disponibili su Fultra.</string>
+    <string name="afternoon_reminder_title">Calcio d\'Inizio Imminente</string>
+    <string name="afternoon_reminder_body">Le partite stanno per iniziare. Controlla formazioni, H2H e metriche.</string>
     
     <!-- Notification Action Buttons -->
     <string name="view_details">Vedi Dettagli</string>
-    <string name="share_success">Condividi Successo</string>
+    <string name="share_success">Condividi report</string>
     <string name="match_update_title">Aggiornamento Partita</string>
     <string name="match_update_fallback">Una partita è stata aggiornata. Tocca per vedere i dettagli.</string>
-    <string name="perfect_betting_day_fallback">🎉 Giornata di Scommesse Perfetta!</string>
-    <string name="matches_won_summary">%d partite vinte</string>
-    <string name="success_rate_summary">🎯 Tasso di Successo: %1$s%%\n📊 %2$s\n\n📋 Risultati:\n%3$s</string>
-    <string name="share_betting_success">🎉 Giornata di scommesse perfetta! Tutte le %1$s partite vinte con %2$s%% di successo! 🎯</string>
+    <string name="perfect_betting_day_fallback">100%% di Precisione</string>
+    <string name="matches_won_summary">%d partite confermate</string>
+    <string name="success_rate_summary">Precisione: %1$s%%\n%2$s\n\nRisultati:\n%3$s</string>
+    <string name="share_betting_success">Fultra Analisi: %2$s%% di precisione su %1$s partite di calcio.</string>
     
     <!-- Notification Permission Dialogs -->
     <string name="notification_permission_title">Attiva Notifiche</string>
-    <string name="notification_permission_message">🔔 Rimani aggiornato con previsioni e promemoria giornalieri!\n\nLe notifiche ti aiutano a:\n• Ricevere avvisi di previsioni giornaliere\n• Non perdere partite importanti\n• Ricevere consigli vincenti in tempo</string>
+    <string name="notification_permission_message">Rimani aggiornato con statistiche e avvisi calcistici.\n\nLe notifiche ti aiutano a:\n• Ricevere briefing giornalieri sulle partite\n• Avere promemoria 15 minuti prima del calcio d\'inizio\n• Seguire risultati e report post-partita</string>
     <string name="notification_permission_enable">Attiva</string>
     <string name="notification_permission_not_now">Non Ora</string>
     <string name="notification_disabled_title">Notifiche Disattivate</string>
-    <string name="notification_disabled_message">🔕 Hai disattivato le notifiche.\n\nPer ricevere avvisi di partite e previsioni giornaliere, attiva le notifiche nelle Impostazioni.</string>
+    <string name="notification_disabled_message">Le notifiche sono disattivate.\n\nAbilitale nelle Impostazioni per ricevere avvisi e analisi giornaliere.</string>
     <string name="notification_open_settings">Apri Impostazioni</string>
     <string name="notification_enabled_toast">Notifiche attivate! 🎉</string>
     <string name="notification_disabled_toast">Notifiche disattivate. Puoi attivarle nelle Impostazioni.</string>
@@ -232,16 +232,16 @@
     <string name="ad_not_available">Annuncio non disponibile</string>
     <string name="ad_not_available_message">Nessun annuncio disponibile al momento. Riprova più tardi.</string>
     <string name="age_years">%d anni</string>
-    <string name="all_matches_won_with_rate">Tutte le partite vinte! (%1$d/%2$d) - Tasso di successo: %3$.1f%%</string>
+    <string name="all_matches_won_with_rate">Tutte le %d partite analizzate hanno confermato il modello (%d%% precisione).</string>
     <string name="and_more_matches">…e altre %d partite</string>
     <string name="an_error_occurred_please_check_your_internet_or_check_again_later">Si è verificato un errore. Controlla la connessione internet o riprova più tardi.</string>
     <string name="an_update_has_been_downloaded">È stato scaricato un aggiornamento.</string>
     <string name="app_update_available">Aggiornamento app disponibile</string>
     <string name="average_goals">Gol medi</string>
     <string name="ball_possession">Possesso palla</string>
-    <string name="betting_success_detailed_stats">📊 %1$d/%2$d partite vinte\n🎯 Tasso di successo: %3$.1f%%\n📋 Categoria: %4$s</string>
-    <string name="betting_success_fallback_share_text">🎉 Giornata di successo! Più partite vinte!</string>
-    <string name="betting_success_share_text">🎉 Giornata perfetta! Tutte le %1$d partite vinte con %2$.1f%% di successo! 🎯\n📱 Scarica l\'app: %3$s</string>
+    <string name="betting_success_detailed_stats">Precisione: %1$d%%\nConfermate: %2$d/%3$d partite\nData: %4$s\n\nRisultati:\n</string>
+    <string name="betting_success_fallback_share_text">Fultra Analisi: %2$d%% di precisione su %1$d partite il %3$s.</string>
+    <string name="betting_success_share_text">Fultra Analisi: %1$s ha raggiunto %3$d%% di precisione (%2$d/%2$d partite) il %4$s.</string>
     <string name="biggest_losses">Maggiori sconfitte</string>
     <string name="biggest_streak">Serie più lunga</string>
     <string name="biggest_wins">Maggiori vittorie</string>
@@ -255,7 +255,7 @@
     <string name="corner_kicks">Calci d\'angolo</string>
     <string name="country">Paese</string>
     <string name="critical_update_message">È disponibile un aggiornamento critico. Aggiorna l\'app per continuare a usarla.</string>
-    <string name="date_label">Data</string>
+    <string name="date_label">Data: %s</string>
     <string name="date_pattern_display">dd MMM yyyy</string>
     <string name="date_pattern_input">yyyy-MM-dd</string>
     <string name="date_pattern_output">d MMMM yyyy</string>
@@ -299,7 +299,7 @@
     <string name="losses">Sconfitte</string>
     <string name="lost">Perso</string>
     <string name="matches_count_plural">partite</string>
-    <string name="match_results_label">Risultati partite</string>
+    <string name="match_results_label">Risultati:</string>
     <string name="max_passes_message">Hai raggiunto il numero massimo di pass.</string>
     <string name="max_passes_title">Pass Massimi Raggiunti</string>
     <string name="minutes_0_15">0\'–15\'</string>
@@ -330,10 +330,10 @@
     <string name="penalty_confirmed">Rigore Confermato</string>
     <string name="percentage_format">%d%%</string>
     <string name="percent_suffix">%</string>
-    <string name="perfect_betting_day">🎉 Giornata di scommesse perfetta!</string>
-    <string name="perfect_day_in_category">%s: Tutte le partite vinte! 🏆</string>
-    <string name="perfect_day_stats">%1$d/%2$d vinte (100%% successo)</string>
-    <string name="pick_label">Scelta:</string>
+    <string name="perfect_betting_day">Giornata al 100%% di precisione</string>
+    <string name="perfect_day_in_category">100%% di precisione in %s</string>
+    <string name="perfect_day_stats">%1$d/%2$d proiezioni confermate</string>
+    <string name="pick_label">PROIEZIONE</string>
     <string name="played">Giocate</string>
     <string name="player_photo">Foto Giocatore</string>
     <string name="points">Punti</string>
@@ -360,7 +360,7 @@
     <string name="show_stadium_details">Mostra dettagli stadio</string>
     <string name="stadium">Stadio</string>
     <string name="starting_eleven">Formazione titolare</string>
-    <string name="success_rate_label">Tasso di successo</string>
+    <string name="success_rate_label">Precisione: %d%%</string>
     <string name="surface">Superficie</string>
     <string name="team">Squadra</string>
     <string name="team_a">Squadra A</string>
@@ -401,17 +401,17 @@
     <string name="category_draw">Pareggio</string>
     <string name="category_home_win">Vittoria in casa</string>
     <string name="category_home_win_or_draw">Vittoria casa o pareggio</string>
-    <string name="category_label">Categoria</string>
-    <string name="category_matches_won">Partite vinte</string>
+    <string name="category_label">Indice: %s</string>
+    <string name="category_matches_won">%1$s — %2$d partite confermate</string>
     <string name="category_over_goals">Più di %s gol</string>
-    <string name="category_today_tips">Consigli del giorno</string>
+    <string name="category_today_tips">Programma di Oggi</string>
     <string name="category_under_goals">Meno di %s gol</string>
 
     <!-- Subscription -->
     <string name="remove_ads">Rimuovi Pubblicità</string>
     <string name="subscription_title">Diventa Premium</string>
     <string name="subscription_header">Goditi un\'esperienza senza pubblicità</string>
-    <string name="subscription_subheader">Abbonati per rimuovere tutta la pubblicità e supportare lo sviluppo di AI ScoreCast</string>
+    <string name="subscription_subheader">Abbonati per rimuovere gli annunci e supportare lo sviluppo di Fultra</string>
     <string name="subscription_active_title">Sei Premium!</string>
     <string name="subscription_active_description">Hai un abbonamento attivo. Goditi la tua esperienza senza pubblicità!</string>
     <string name="subscription_manage_hint">Per gestire il tuo abbonamento, vai su Google Play Store > Abbonamenti</string>

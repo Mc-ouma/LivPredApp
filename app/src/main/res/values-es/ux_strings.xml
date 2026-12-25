@@ -10,7 +10,7 @@
     <string name="match_status_upcoming">Próximo</string>
     <string name="more_options">Más opciones</string>
     <string name="favorites_empty_hint">Toca el corazón de un partido para guardarlo aquí.</string>
-    <string name="browse_tips">Ver pronósticos</string>
+    <string name="browse_tips">Explorar partidos</string>
     <string name="menu_preferences">Preferencias</string>
     <string name="menu_support">Ayuda y comunidad</string>
     <string name="no_lineups_available_yet">Las alineaciones aún no están disponibles. Vuelve a consultar cerca del inicio.</string>

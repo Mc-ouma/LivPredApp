@@ -125,10 +125,11 @@ fun TransferItem(
     val cardElevation = LocalCardElevation.current
 
     Card(
-        modifier = modifier.fillMaxWidth().padding(8.dp),
+        modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
         elevation = cardElevation,
         colors = cardColors,
-        shape = RoundedCornerShape(8.dp)
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             // Player Name
@@ -213,17 +214,13 @@ fun TransferTypeLabel(type: String?, modifier: Modifier = Modifier) {
     // Color coding based on transfer type
     val backgroundColor =
         when {
-            text.contains("Free", ignoreCase = true) -> Color.Green.copy(alpha = 0.2f)
-            text.contains("Loan", ignoreCase = true) -> Color.Blue.copy(alpha = 0.2f)
-            text.contains("Swap", ignoreCase = true) -> Color.Magenta.copy(alpha = 0.2f)
-            else -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
+            text.contains("Free", ignoreCase = true) -> com.soccertips.predictx.ui.theme.VoltLimeSurface
+            else -> com.soccertips.predictx.ui.theme.ObsidianSurfaceHigh
         }
     val textColor =
         when {
-            text.contains("Free", ignoreCase = true) -> Color.Green
-            text.contains("Loan", ignoreCase = true) -> Color.Blue
-            text.contains("Swap", ignoreCase = true) -> Color.Magenta
-            else -> MaterialTheme.colorScheme.secondary
+            text.contains("Free", ignoreCase = true) -> com.soccertips.predictx.ui.theme.VoltLime
+            else -> com.soccertips.predictx.ui.theme.SwissMuted
         }
 
     Text(

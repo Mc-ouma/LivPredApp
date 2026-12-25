@@ -1,13 +1,15 @@
 package com.soccertips.predictx.ui.items
 
-import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -22,40 +25,50 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.KeyboardBackspace
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.util.Locale
-import kotlinx.coroutines.launch
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.soccertips.predictx.Menu
@@ -64,16 +77,47 @@ import com.soccertips.predictx.admob.CollapsibleBannerAdView
 import com.soccertips.predictx.admob.NativeAdItem
 import com.soccertips.predictx.admob.findActivity
 import com.soccertips.predictx.data.model.Category
+import com.soccertips.predictx.data.model.ServerResponse
 import com.soccertips.predictx.navigation.Routes
 import com.soccertips.predictx.ui.UiState
 import com.soccertips.predictx.ui.components.DateUtils
 import com.soccertips.predictx.ui.components.ErrorMessage
-import com.soccertips.predictx.ui.components.LoadingIndicator
+import com.soccertips.predictx.ui.components.MatchesSkeletonList
+import com.soccertips.predictx.ui.components.PagerSettledHaptics
+import com.soccertips.predictx.ui.components.SwissFilterChip
+import com.soccertips.predictx.ui.components.SwissPagerIndicatorRail
+import com.soccertips.predictx.ui.components.SwissTelemetryStrip
+import com.soccertips.predictx.ui.components.swissPagerPageTransition
+import com.soccertips.predictx.ui.theme.FultraMonoLabel
+import com.soccertips.predictx.ui.theme.ObsidianHairline
+import com.soccertips.predictx.ui.theme.ObsidianSurface
+import com.soccertips.predictx.ui.theme.ObsidianVoid
+import com.soccertips.predictx.ui.theme.OnVoltLime
+import com.soccertips.predictx.ui.theme.SwissMuted
+import com.soccertips.predictx.ui.theme.SwissSubtle
+import com.soccertips.predictx.ui.theme.SwissWhite
+import com.soccertips.predictx.ui.theme.VoltLime
+import com.soccertips.predictx.ui.theme.VoltLimeBorder
+import com.soccertips.predictx.ui.theme.VoltLimeSurface
+import com.soccertips.predictx.util.BrandCopySanitizer
 import com.soccertips.predictx.viewmodel.ItemsListViewModel
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
+import kotlinx.coroutines.launch
 import timber.log.Timber
-import androidx.compose.ui.platform.LocalLocale
+
+private enum class MatchListFilter { ALL, LIVE, UPCOMING, FINAL }
+
+private fun ServerResponse.isLiveMatch(): Boolean =
+    mStatus?.uppercase() in setOf("1H", "2H", "HT", "ET", "P", "LIVE")
+
+private fun ServerResponse.isFinishedMatch(): Boolean =
+    mStatus?.uppercase() in setOf("FT", "AET", "PEN")
+
+private fun ServerResponse.isUpcomingMatch(): Boolean =
+    !isLiveMatch() && !isFinishedMatch()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,26 +128,26 @@ fun ItemsListScreen(
     viewModel: ItemsListViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val category =
         remember(categoryId) { categories.find { it.url == categoryId } } ?: categories.first()
+    val cleanCategoryTitle = remember(category.name) {
+        BrandCopySanitizer.sanitizeCategoryName(category.name)
+    }
 
-    // Check for pending navigation date from betting success notification
     val activity = context.findActivity()
     val sharedPrefs = activity?.getSharedPreferences("predictx_prefs", Context.MODE_PRIVATE)
     val pendingNavigationDate = sharedPrefs?.getString("pending_navigation_date", null)
 
-    // Date range: 5 days back + today + tomorrow (if available)
     val today = LocalDate.now()
     val pastDays = 5
-    val todayPageIndex = pastDays // page 5 = today
+    val todayPageIndex = pastDays
 
     val tomorrowHasItems by viewModel.tomorrowHasItems.collectAsState()
     val pageCount = todayPageIndex + 1 + (if (tomorrowHasItems) 1 else 0)
 
-    // Map page index to date
     fun pageToDate(page: Int): LocalDate = today.minusDays((todayPageIndex - page).toLong())
 
-    // Determine initial page based on pending navigation date
     val initialPage = if (!pendingNavigationDate.isNullOrEmpty()) {
         try {
             val parsedDate = LocalDate.parse(pendingNavigationDate)
@@ -123,21 +167,21 @@ fun ItemsListScreen(
         pageCount = { pageCount }
     )
 
-    // Check if tomorrow has items
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var activeFilter by rememberSaveable { mutableStateOf(MatchListFilter.ALL) }
+
     LaunchedEffect(category) {
         viewModel.checkTomorrowItems(category.url)
     }
 
-    // Determine the selected date based on current page
     val selectedDate = pageToDate(pagerState.currentPage)
     val dateStates by viewModel.dateUiStates.collectAsState()
     val refreshingDates by viewModel.refreshingDates.collectAsState()
     val selectedDateState = dateStates[selectedDate]
     val showBanner = selectedDateState is UiState.Success && selectedDateState.data.isNotEmpty()
     val formattedDate = DateUtils.formatRelativeDate(context, selectedDate.toString())
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
-    // Fetch items when page changes
     LaunchedEffect(category, pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { page ->
             viewModel.fetchItems(category.url, pageToDate(page))
@@ -145,102 +189,124 @@ fun ItemsListScreen(
     }
 
     val coroutineScope = rememberCoroutineScope()
+    val navigateBack: () -> Unit = { navController.popBackStack() }
 
-    val navigateBack: () -> Unit = {
-        navController.popBackStack()
-    }
-
-    // Handle system back gesture
     BackHandler { navigateBack() }
 
+    PagerSettledHaptics(pagerState)
+
     Scaffold(
-        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = ObsidianVoid,
         topBar = {
-            Column {
+            Column(modifier = Modifier.background(ObsidianVoid)) {
                 CenterAlignedTopAppBar(
                     title = {
-                        val canSwipeLeft = pagerState.currentPage > 0
-                        val canSwipeRight = pagerState.currentPage < pageCount - 1
-                        val activeColor = MaterialTheme.colorScheme.onSurface
-                        val inactiveColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f)
-                        val leftColor = if (canSwipeLeft) activeColor else inactiveColor
-                        val rightColor = if (canSwipeRight) activeColor else inactiveColor
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            IconButton(
-                                onClick = {
-                                    if (canSwipeLeft) {
-                                        coroutineScope.launch {
-                                            pagerState.animateScrollToPage(pagerState.currentPage - 1)
-                                        }
-                                    }
-                                },
-                                enabled = canSwipeLeft
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                    contentDescription = "Previous Day",
-                                    tint = leftColor,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = formattedDate,
+                                text = cleanCategoryTitle,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = SwissWhite,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-
-                            IconButton(
-                                onClick = {
-                                    if (canSwipeRight) {
-                                        coroutineScope.launch {
-                                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                        }
-                                    }
-                                },
-                                enabled = canSwipeRight
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
                             ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = "Next Day",
-                                    tint = rightColor,
+                                val canSwipeLeft = pagerState.currentPage > 0
+                                val canSwipeRight = pagerState.currentPage < pageCount - 1
+                                IconButton(
+                                    onClick = {
+                                        if (canSwipeLeft) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            coroutineScope.launch {
+                                                pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                            }
+                                        }
+                                    },
+                                    enabled = canSwipeLeft,
                                     modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                        contentDescription = "Previous Day",
+                                        tint = if (canSwipeLeft) SwissMuted else ObsidianHairline,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                Text(
+                                    text = formattedDate.uppercase(),
+                                    style = FultraMonoLabel,
+                                    color = VoltLime
                                 )
+                                IconButton(
+                                    onClick = {
+                                        if (canSwipeRight) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            coroutineScope.launch {
+                                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                            }
+                                        }
+                                    },
+                                    enabled = canSwipeRight,
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = "Next Day",
+                                        tint = if (canSwipeRight) SwissMuted else ObsidianHairline,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
                             }
                         }
                     },
                     navigationIcon = {
                         IconButton(onClick = navigateBack) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardBackspace,
-                                contentDescription = "Back"
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.back),
+                                tint = SwissWhite
                             )
                         }
                     },
                     actions = {
                         Menu(
                             onNavigateToSubscription = {
-                                navController.navigate(com.soccertips.predictx.navigation.Routes.Subscription.route)
+                                navController.navigate(Routes.Subscription.route)
                             }
                         )
                     },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = ObsidianVoid,
+                        scrolledContainerColor = ObsidianVoid
+                    ),
                     scrollBehavior = scrollBehavior,
                 )
 
-                // Interactive Horizontal Date Tab Selector Bar
+                HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
+
                 DateSelectorRow(
                     pagerState = pagerState,
                     pageCount = pageCount,
+                    todayPageIndex = todayPageIndex,
                     pageToDate = ::pageToDate,
                     onDateSelected = { targetPage ->
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         coroutineScope.launch {
                             pagerState.animateScrollToPage(targetPage)
                         }
                     }
+                )
+
+                SwissPagerIndicatorRail(
+                    pagerState = pagerState,
+                    pageCount = pageCount,
+                    height = 2.dp,
+                    trackColor = ObsidianHairline,
+                    indicatorColor = VoltLime
                 )
             }
         },
@@ -254,87 +320,199 @@ fun ItemsListScreen(
     ) { paddingValues ->
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize().padding(paddingValues),
+            beyondViewportPageCount = 1,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .background(ObsidianVoid),
         ) { page ->
             val pageDate = pageToDate(page)
-
-            val pageUiState: UiState<List<com.soccertips.predictx.data.model.ServerResponse>> =
+            val pageUiState: UiState<List<ServerResponse>> =
                 dateStates[pageDate] ?: UiState.Loading
 
             PullToRefreshBox(
                 isRefreshing = pageDate in refreshingDates,
                 onRefresh = { viewModel.retryItems(category.url, pageDate) },
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .swissPagerPageTransition(pagerState, page, minAlpha = 0.65f)
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     when (pageUiState) {
                         is UiState.Loading -> {
-                            LoadingIndicator(
-                                modifier = Modifier.align(Alignment.Center)
-                            )
+                            MatchesSkeletonList()
                         }
 
                         is UiState.Error -> {
                             ErrorMessage(
-                                message =
-                                    stringResource(
-                                        R.string.failed_to_fetch_games_please_try_again_later
-                                    ),
+                                message = stringResource(R.string.failed_to_fetch_games_please_try_again_later),
                                 onRetry = { viewModel.retryItems(category.url, pageDate) },
                                 modifier = Modifier.align(Alignment.Center),
                             )
                         }
 
                         is UiState.Success -> {
-                            val items = pageUiState.data
-                            if (items.isEmpty()) {
-                                Timber.tag("ItemsListScreen").d(
-                                    "ItemsList cards count: 0 for category '${category.name}' on date $pageDate"
-                                )
+                            val allItems = pageUiState.data
+                            if (allItems.isEmpty()) {
                                 ErrorMessage(
-                                    message =
-                                        stringResource(
-                                            R.string.no_games_found_for_the_selected_date
-                                        ),
+                                    message = stringResource(R.string.no_games_found_for_the_selected_date),
                                     onRetry = { viewModel.retryItems(category.url, pageDate) },
                                     isError = false,
                                     modifier = Modifier.align(Alignment.Center),
                                 )
                             } else {
-                                // Show native ad after 5th item when there are 6+ items
-                                val showNativeAd = items.size >= 6
+                                val liveCount = remember(allItems) { allItems.count { it.isLiveMatch() } }
+                                val upcomingCount = remember(allItems) { allItems.count { it.isUpcomingMatch() } }
+                                val finalCount = remember(allItems) { allItems.count { it.isFinishedMatch() } }
 
-                                LaunchedEffect(items.size, pageDate) {
-                                    Timber.tag("ItemsListScreen").d(
-                                        "ItemsList cards count: ${items.size} for category '${category.name}' on date $pageDate (showNativeAd: $showNativeAd)"
-                                    )
+                                val filteredItems = remember(allItems, searchQuery, activeFilter) {
+                                    val query = searchQuery.trim().lowercase()
+                                    allItems.filter { item ->
+                                        val matchesFilter = when (activeFilter) {
+                                            MatchListFilter.ALL -> true
+                                            MatchListFilter.LIVE -> item.isLiveMatch()
+                                            MatchListFilter.UPCOMING -> item.isUpcomingMatch()
+                                            MatchListFilter.FINAL -> item.isFinishedMatch()
+                                        }
+                                        val matchesQuery = query.isEmpty() ||
+                                            (item.homeTeam?.lowercase()?.contains(query) == true) ||
+                                            (item.awayTeam?.lowercase()?.contains(query) == true) ||
+                                            (item.league?.lowercase()?.contains(query) == true)
+                                        matchesFilter && matchesQuery
+                                    }
                                 }
+
+                                val showNativeAd = filteredItems.size >= 6 && searchQuery.isBlank()
 
                                 LazyColumn(
                                     modifier = Modifier.fillMaxSize(),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    contentPadding = PaddingValues(top = 12.dp, bottom = 20.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
-                                    itemsIndexed(items) { index, item ->
-                                        ItemCard(
-                                            item = item,
-                                            onClick = {
-                                                val fixtureRoute = Routes.FixtureDetails.createRoute(
-                                                    item.fixtureId ?: ""
-                                                )
-                                                navController.navigate(fixtureRoute)
-                                            },
-                                            onFavoriteClick = { viewModel.toggleFavorite(item) },
-                                            viewModel = viewModel
+                                    // Matchday telemetry ribbon
+                                    item(key = "telemetry_strip") {
+                                        SwissTelemetryStrip(
+                                            metrics = listOf(
+                                                stringResource(R.string.filter_all) to allItems.size.toString().padStart(2, '0'),
+                                                stringResource(R.string.filter_live) to liveCount.toString().padStart(2, '0'),
+                                                stringResource(R.string.filter_upcoming) to upcomingCount.toString().padStart(2, '0'),
+                                                stringResource(R.string.filter_final) to finalCount.toString().padStart(2, '0'),
+                                            ),
+                                            highlightIndex = if (liveCount > 0) 1 else 0,
+                                            modifier = Modifier.padding(horizontal = 16.dp)
                                         )
-                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                    }
 
-                                        // Insert native ad after 5th item (index 4) and every 8 items thereafter in long lists
-                                        if (showNativeAd && (index == 4 || (index > 4 && (index - 4) % 8 == 0))) {
-                                            Timber.tag("ItemsListScreen").d(
-                                                "NativeAdItem inserted after card index $index (card count rendered so far: ${index + 1} of ${items.size})"
+                                    // Inline search & status filter controls
+                                    item(key = "search_and_filters") {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            SwissSearchBar(
+                                                query = searchQuery,
+                                                onQueryChange = { searchQuery = it },
+                                                modifier = Modifier.padding(horizontal = 16.dp)
                                             )
-                                            NativeAdItem()
-                                            Spacer(modifier = Modifier.height(8.dp))
+                                            LazyRow(
+                                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                item {
+                                                    SwissFilterChip(
+                                                        label = stringResource(R.string.filter_all),
+                                                        count = allItems.size,
+                                                        selected = activeFilter == MatchListFilter.ALL,
+                                                        onClick = { activeFilter = MatchListFilter.ALL }
+                                                    )
+                                                }
+                                                if (liveCount > 0) {
+                                                    item {
+                                                        SwissFilterChip(
+                                                            label = stringResource(R.string.filter_live),
+                                                            count = liveCount,
+                                                            selected = activeFilter == MatchListFilter.LIVE,
+                                                            onClick = { activeFilter = MatchListFilter.LIVE }
+                                                        )
+                                                    }
+                                                }
+                                                if (upcomingCount > 0) {
+                                                    item {
+                                                        SwissFilterChip(
+                                                            label = stringResource(R.string.filter_upcoming),
+                                                            count = upcomingCount,
+                                                            selected = activeFilter == MatchListFilter.UPCOMING,
+                                                            onClick = { activeFilter = MatchListFilter.UPCOMING }
+                                                        )
+                                                    }
+                                                }
+                                                if (finalCount > 0) {
+                                                    item {
+                                                        SwissFilterChip(
+                                                            label = stringResource(R.string.filter_final),
+                                                            count = finalCount,
+                                                            selected = activeFilter == MatchListFilter.FINAL,
+                                                            onClick = { activeFilter = MatchListFilter.FINAL }
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                        }
+                                    }
+
+                                    if (filteredItems.isEmpty()) {
+                                        item(key = "empty_filter") {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 24.dp, vertical = 48.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.no_filter_matches),
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = SwissMuted,
+                                                    textAlign = TextAlign.Center
+                                                )
+                                                Spacer(modifier = Modifier.height(14.dp))
+                                                Button(
+                                                    onClick = {
+                                                        searchQuery = ""
+                                                        activeFilter = MatchListFilter.ALL
+                                                    },
+                                                    shape = MaterialTheme.shapes.small,
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = VoltLime,
+                                                        contentColor = OnVoltLime
+                                                    )
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(R.string.clear_filter).uppercase(),
+                                                        style = FultraMonoLabel,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        itemsIndexed(filteredItems) { index, item ->
+                                            ItemCard(
+                                                item = item,
+                                                onClick = {
+                                                    val fixtureRoute = Routes.FixtureDetails.createRoute(
+                                                        item.fixtureId ?: ""
+                                                    )
+                                                    navController.navigate(fixtureRoute)
+                                                },
+                                                onFavoriteClick = { viewModel.toggleFavorite(item) },
+                                                viewModel = viewModel
+                                            )
+
+                                            if (showNativeAd && (index == 4 || (index > 4 && (index - 4) % 8 == 0))) {
+                                                NativeAdItem()
+                                            }
                                         }
                                     }
                                 }
@@ -350,7 +528,7 @@ fun ItemsListScreen(
                             )
                         }
 
-                        is UiState.ShowSnackbar -> { /* Handled elsewhere */ }
+                        is UiState.ShowSnackbar -> Unit
                     }
                 }
             }
@@ -358,21 +536,72 @@ fun ItemsListScreen(
     }
 }
 
-/**
- * Modern, interactive horizontal date selector bar.
- * Provides clear visual affordance that multiple dates are available to browse via tap or swipe.
- */
+@Composable
+private fun SwissSearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(42.dp)
+            .background(ObsidianSurface)
+            .border(1.dp, if (query.isNotEmpty()) VoltLimeBorder else ObsidianHairline)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.Search,
+            contentDescription = null,
+            tint = if (query.isNotEmpty()) VoltLime else SwissSubtle,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            if (query.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.search_matches_placeholder),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SwissSubtle
+                )
+            }
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = SwissWhite),
+                cursorBrush = SolidColor(VoltLime),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (query.isNotEmpty()) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = stringResource(R.string.clear_filter),
+                tint = SwissMuted,
+                modifier = Modifier
+                    .size(18.dp)
+                    .clickable { onQueryChange("") }
+            )
+        }
+    }
+}
+
 @Composable
 private fun DateSelectorRow(
     pagerState: PagerState,
     pageCount: Int,
+    todayPageIndex: Int,
     pageToDate: (Int) -> LocalDate,
     onDateSelected: (Int) -> Unit
 ) {
     val lazyListState = rememberLazyListState()
     val today = remember { LocalDate.now() }
 
-    // Auto-scroll the selected chip into view when page changes (via swipe or tap)
     LaunchedEffect(pagerState.currentPage) {
         lazyListState.animateScrollToItem(
             index = pagerState.currentPage.coerceIn(0, (pageCount - 1).coerceAtLeast(0)),
@@ -380,72 +609,102 @@ private fun DateSelectorRow(
         )
     }
 
-    LazyRow(
-        state = lazyListState,
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .background(ObsidianVoid)
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        items(pageCount) { page ->
-            val date = pageToDate(page)
-            val isSelected = pagerState.currentPage == page
-            val isToday = date == today
+        LazyRow(
+            state = lazyListState,
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items(pageCount) { page ->
+                val date = pageToDate(page)
+                val pageOffset = kotlin.math.abs(
+                    (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+                ).coerceIn(0f, 1f)
+                val activeFraction = 1f - pageOffset
+                val isSelected = pagerState.currentPage == page
+                val isToday = date == today
 
-            val dayLabel = when (date) {
-                today -> stringResource(R.string.today)
-                today.minusDays(1) -> stringResource(R.string.yesterday)
-                today.plusDays(1) -> stringResource(R.string.tomorrow)
-                else -> date.dayOfWeek.getDisplayName(TextStyle.SHORT, LocalLocale.current.platformLocale)
-            }
-
-            val dateText = date.format(DateTimeFormatter.ofPattern("d MMM"))
-
-            val containerColor = if (isSelected) {
-                MaterialTheme.colorScheme.primary
-            } else if (isToday) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-            }
-
-            val contentColor = if (isSelected) {
-                MaterialTheme.colorScheme.onPrimary
-            } else if (isToday) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            }
-
-            Surface(
-                onClick = { onDateSelected(page) },
-                shape = RoundedCornerShape(14.dp),
-                color = containerColor,
-                border = if (isToday && !isSelected) {
-                    BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
-                } else null,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .height(50.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = dayLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
-                        color = contentColor
-                    )
-                    Text(
-                        text = dateText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = contentColor.copy(alpha = if (isSelected) 0.9f else 0.75f)
-                    )
+                val baseContainer = if (isToday) VoltLimeSurface else ObsidianSurface
+                val containerColor = androidx.compose.ui.graphics.lerp(
+                    baseContainer,
+                    VoltLime,
+                    if (activeFraction > 0.5f) (activeFraction - 0.5f) * 2f else 0f
+                )
+                val baseContent = if (isToday) VoltLime else SwissMuted
+                val contentColor = androidx.compose.ui.graphics.lerp(
+                    baseContent,
+                    OnVoltLime,
+                    if (activeFraction > 0.5f) (activeFraction - 0.5f) * 2f else 0f
+                )
+                val borderColor = when {
+                    isSelected -> VoltLime
+                    isToday -> VoltLimeBorder
+                    else -> ObsidianHairline
                 }
+
+                val dayLabel = when (date) {
+                    today -> stringResource(R.string.today)
+                    today.minusDays(1) -> stringResource(R.string.yesterday)
+                    today.plusDays(1) -> stringResource(R.string.tomorrow)
+                    else -> date.dayOfWeek.getDisplayName(TextStyle.SHORT, LocalLocale.current.platformLocale)
+                }.uppercase()
+
+                val dateText = date.format(DateTimeFormatter.ofPattern("dd MMM")).uppercase()
+
+                Surface(
+                    onClick = { onDateSelected(page) },
+                    shape = MaterialTheme.shapes.small,
+                    color = containerColor,
+                    border = BorderStroke(1.dp, borderColor),
+                    modifier = Modifier.height(44.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = dayLabel,
+                            style = FultraMonoLabel.copy(
+                                fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium
+                            ),
+                            color = contentColor
+                        )
+                        Text(
+                            text = dateText,
+                            style = FultraMonoLabel.copy(fontSize = 9.sp),
+                            color = if (isSelected) OnVoltLime.copy(alpha = 0.8f) else SwissSubtle
+                        )
+                    }
+                }
+            }
+        }
+
+        // Quick-jump back to Today when browsing historical/future dates
+        if (pagerState.currentPage != todayPageIndex && todayPageIndex in 0 until pageCount) {
+            Box(
+                modifier = Modifier
+                    .padding(end = 16.dp)
+                    .height(44.dp)
+                    .background(VoltLimeSurface)
+                    .border(1.dp, VoltLime)
+                    .clickable { onDateSelected(todayPageIndex) }
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.today).uppercase(),
+                    style = FultraMonoLabel.copy(fontWeight = FontWeight.Bold),
+                    color = VoltLime
+                )
             }
         }
     }

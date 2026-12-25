@@ -10,7 +10,7 @@
     <string name="match_status_upcoming">À venir</string>
     <string name="more_options">Plus d’options</string>
     <string name="favorites_empty_hint">Touchez le cœur sur un match pour le retrouver ici.</string>
-    <string name="browse_tips">Voir les pronostics</string>
+    <string name="browse_tips">Parcourir les matchs</string>
     <string name="menu_preferences">Préférences</string>
     <string name="menu_support">Aide et communauté</string>
     <string name="no_lineups_available_yet">Les compositions ne sont pas encore disponibles. Revenez peu avant le coup d’envoi.</string>

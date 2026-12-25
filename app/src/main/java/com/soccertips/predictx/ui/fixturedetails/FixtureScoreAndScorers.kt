@@ -1,6 +1,8 @@
 package com.soccertips.predictx.ui.fixturedetails
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,11 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SportsSoccer
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,22 +30,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.soccertips.predictx.R
 import com.soccertips.predictx.ui.FixtureDetailsUiState
-import com.soccertips.predictx.ui.theme.LocalCardColors
-import com.soccertips.predictx.ui.theme.LocalCardElevation
+import com.soccertips.predictx.ui.theme.FultraMonoLabel
+import com.soccertips.predictx.ui.theme.FultraMonoScore
+import com.soccertips.predictx.ui.theme.ObsidianHairline
+import com.soccertips.predictx.ui.theme.ObsidianSurface
+import com.soccertips.predictx.ui.theme.ObsidianSurfaceHigh
+import com.soccertips.predictx.ui.theme.ObsidianVoid
+import com.soccertips.predictx.ui.theme.SwissMuted
+import com.soccertips.predictx.ui.theme.SwissSubtle
+import com.soccertips.predictx.ui.theme.SwissWhite
+import com.soccertips.predictx.ui.theme.VoltLime
+import com.soccertips.predictx.ui.theme.VoltLimeBorder
+import com.soccertips.predictx.ui.theme.VoltLimeSurface
 import com.soccertips.predictx.viewmodel.FixtureDetailsViewModel
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -61,14 +63,15 @@ fun FixtureScoreAndScorers(
     season: String,
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     when (uiState) {
         is FixtureDetailsUiState.Loading -> {
             Text(
-                text = stringResource(R.string.loading),
+                text = stringResource(R.string.loading).uppercase(),
+                style = FultraMonoLabel,
                 modifier = Modifier.padding(16.dp),
-                color = Color.Gray,
+                color = SwissMuted,
             )
         }
 
@@ -85,8 +88,6 @@ fun FixtureScoreAndScorers(
                     response.fixture.status.elapsed,
                     response.fixture.timestamp,
                 )
-            val cardColors = LocalCardColors.current
-            val cardElevation = LocalCardElevation.current
 
             var matchStatusText by remember { mutableStateOf(initialMatchStatusText) }
             val timestamp = response.fixture.timestamp
@@ -102,160 +103,133 @@ fun FixtureScoreAndScorers(
                     } else {
                         matchStatusText = initialMatchStatusText
                     }
-                    delay(1000) // Update every second
+                    delay(1000)
                 }
             }
 
-            Card(
-                modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                colors = cardColors,
-                elevation = cardElevation,
-                shape = RoundedCornerShape(16.dp)
+            val isLive = response.fixture.status.short in setOf("1H", "2H", "HT", "ET", "P", "LIVE")
+            val matchNotStarted = response.fixture.status.short in listOf("TBD", "NS", "PST", "CANC", "ABD", "AWD", "WO")
+
+            Surface(
+                modifier = modifier.fillMaxWidth(),
+                color = ObsidianSurface,
+                shape = MaterialTheme.shapes.small,
+                border = BorderStroke(1.dp, ObsidianHairline)
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    // Match Status Badge
-                    Surface(
-                        modifier = Modifier
-                            .padding(top = 12.dp)
-                            .clip(RoundedCornerShape(20.dp)),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(20.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = response.fixture.status.short,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                            if (matchStatusText.isNotEmpty()) {
-                                Text(
-                                    text = " • ",
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f),
-                                )
-                                Text(
-                                    text = matchStatusText,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Teams and Score Row - Perfectly Symmetrical
+                    // Status header strip
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                            .background(ObsidianSurfaceHigh)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .background(if (isLive) VoltLimeSurface else ObsidianVoid)
+                                .border(1.dp, if (isLive) VoltLimeBorder else ObsidianHairline)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = response.fixture.status.short.uppercase(),
+                                style = FultraMonoLabel,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isLive) VoltLime else SwissWhite
+                            )
+                        }
+                        if (matchStatusText.isNotEmpty()) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = matchStatusText.uppercase(),
+                                style = FultraMonoLabel,
+                                color = SwissMuted
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
+
+                    // Teams & Tabular Score Row
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 18.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
-                        // Home Team
                         Box(
                             modifier = Modifier.weight(1f),
                             contentAlignment = Alignment.Center
                         ) {
-                            response.teams.home.let { homeTeam ->
-                                TeamColumn(
-                                    team = homeTeam,
-                                    leagueId = leagueId,
-                                    season = season,
-                                    navController = navController
-                                )
-                            }
+                            TeamColumn(
+                                team = response.teams.home,
+                                leagueId = leagueId,
+                                season = season,
+                                navController = navController
+                            )
                         }
 
-                        // Score Display - Centered with decorative elements
-                        // Check if match has not started
-                        val matchNotStarted = response.fixture.status.short in listOf("TBD", "NS", "PST", "CANC", "ABD", "AWD", "WO")
-                        
                         Box(
                             modifier = Modifier.weight(1f),
                             contentAlignment = Alignment.Center
                         ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
+                            Box(
+                                modifier = Modifier
+                                    .background(ObsidianVoid)
+                                    .border(1.dp, if (isLive) VoltLime else ObsidianHairline)
+                                    .padding(horizontal = 14.dp, vertical = 8.dp)
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
-                                    // Home score
                                     Text(
                                         text = if (matchNotStarted) "-" else "${response.goals.home ?: "-"}",
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        style = FultraMonoScore,
+                                        color = if (isLive) VoltLime else SwissWhite
                                     )
-                                    
-                                    // Separator
                                     Text(
-                                        text = "  :  ",
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        fontWeight = FontWeight.Light,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                                        text = " : ",
+                                        style = FultraMonoScore,
+                                        color = SwissSubtle
                                     )
-                                    
-                                    // Away score
                                     Text(
                                         text = if (matchNotStarted) "-" else "${response.goals.away ?: "-"}",
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        style = FultraMonoScore,
+                                        color = if (isLive) VoltLime else SwissWhite
                                     )
                                 }
                             }
                         }
 
-                        // Away Team
                         Box(
                             modifier = Modifier.weight(1f),
                             contentAlignment = Alignment.Center
                         ) {
-                            response.teams.away.let { awayTeam ->
-                                TeamColumn(
-                                    team = awayTeam,
-                                    leagueId = leagueId,
-                                    season = season,
-                                    navController = navController
-                                )
-                            }
+                            TeamColumn(
+                                team = response.teams.away,
+                                leagueId = leagueId,
+                                season = season,
+                                navController = navController
+                            )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-
                     // Goal Scorers Section
                     if (homeGoalScorers.isNotEmpty() || awayGoalScorers.isNotEmpty()) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 24.dp),
-                            thickness = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        )
-                        
-                        Spacer(modifier = Modifier.height(12.dp))
-                        
+                        HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .padding(bottom = 16.dp),
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.Top,
                         ) {
-                            // Home scorers - Right aligned
                             Column(
                                 modifier = Modifier.weight(1f),
                                 horizontalAlignment = Alignment.End
@@ -268,25 +242,23 @@ fun FixtureScoreAndScorers(
                                     )
                                 }
                             }
-                            
-                            // Center icon
+
                             Box(
                                 modifier = Modifier
-                                    .padding(horizontal = 12.dp)
-                                    .size(28.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
+                                    .padding(horizontal = 10.dp)
+                                    .size(24.dp)
+                                    .background(ObsidianVoid)
+                                    .border(1.dp, ObsidianHairline),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.SportsSoccer,
                                     contentDescription = stringResource(R.string.soccer_ball),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp),
+                                    tint = VoltLime,
+                                    modifier = Modifier.size(14.dp),
                                 )
                             }
-                            
-                            // Away scorers - Left aligned
+
                             Column(
                                 modifier = Modifier.weight(1f),
                                 horizontalAlignment = Alignment.Start
@@ -300,8 +272,6 @@ fun FixtureScoreAndScorers(
                                 }
                             }
                         }
-                    } else {
-                        Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
             }
@@ -311,7 +281,6 @@ fun FixtureScoreAndScorers(
             ErrorScreen(
                 paddingValues = PaddingValues(0.dp),
                 message = stringResource(R.string.no_data_available),
-                // (uiState as FixtureDetailsUiState.Error).message
                 onRetry = {}
             )
         }
@@ -325,8 +294,8 @@ fun Scorers(
 ) {
     Text(
         text = "$playerName $elapsed'",
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+        style = FultraMonoLabel,
+        color = SwissMuted,
     )
 }
 
@@ -345,390 +314,46 @@ fun ScorerRow(
             Text(
                 text = playerName,
                 style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = SwissWhite,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
             )
-            Spacer(modifier = Modifier.width(4.dp))
-            Surface(
-                shape = RoundedCornerShape(4.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer
+            Spacer(modifier = Modifier.width(6.dp))
+            Box(
+                modifier = Modifier
+                    .background(ObsidianVoid)
+                    .border(1.dp, ObsidianHairline)
+                    .padding(horizontal = 5.dp, vertical = 1.dp)
             ) {
                 Text(
                     text = "$elapsed'",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    style = FultraMonoLabel,
+                    color = VoltLime
                 )
             }
         } else {
-            Surface(
-                shape = RoundedCornerShape(4.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer
+            Box(
+                modifier = Modifier
+                    .background(ObsidianVoid)
+                    .border(1.dp, ObsidianHairline)
+                    .padding(horizontal = 5.dp, vertical = 1.dp)
             ) {
                 Text(
                     text = "$elapsed'",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    style = FultraMonoLabel,
+                    color = VoltLime
                 )
             }
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = playerName,
                 style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = SwissWhite,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
             )
         }
     }
 }
-
-@Preview(showBackground = true)
-@Composable
-private fun ScorersPreview() {
-    MaterialTheme {
-        Column(modifier = Modifier.padding(16.dp)) {
-            ScorerRow(playerName = "M. Salah", elapsed = "23", isHomeTeam = true)
-            ScorerRow(playerName = "D. Núñez", elapsed = "67", isHomeTeam = true)
-            Spacer(modifier = Modifier.height(16.dp))
-            ScorerRow(playerName = "B. Fernandes", elapsed = "45", isHomeTeam = false)
-        }
-    }
-}
-
-@Preview(showBackground = true, name = "Fixture Score Card")
-@Composable
-private fun FixtureScoreCardPreview() {
-    MaterialTheme {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                // Match Status Badge
-                Surface(
-                    modifier = Modifier
-                        .padding(top = 12.dp)
-                        .clip(RoundedCornerShape(20.dp)),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(20.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = "FT",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Text(
-                            text = " • ",
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f),
-                        )
-                        Text(
-                            text = "Full Time",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Teams and Score Row - Perfectly Symmetrical
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    // Home Team
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("🔴", fontSize = 24.sp)
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Liverpool",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2
-                        )
-                    }
-
-                    // Score Display
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = "3",
-                                style = MaterialTheme.typography.headlineLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = "  :  ",
-                                style = MaterialTheme.typography.headlineLarge,
-                                fontWeight = FontWeight.Light,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                            )
-                            Text(
-                                text = "1",
-                                style = MaterialTheme.typography.headlineLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                    }
-
-                    // Away Team
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("🔵", fontSize = 24.sp)
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Man United",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Goal Scorers Section
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    // Home scorers - Right aligned
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.End
-                    ) {
-                        ScorerRow(playerName = "M. Salah", elapsed = "23", isHomeTeam = true)
-                        ScorerRow(playerName = "D. Núñez", elapsed = "45", isHomeTeam = true)
-                        ScorerRow(playerName = "L. Díaz", elapsed = "78", isHomeTeam = true)
-                    }
-
-                    // Center icon
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 12.dp)
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.SportsSoccer,
-                            contentDescription = "Soccer Ball",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-
-                    // Away scorers - Left aligned
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.Start
-                    ) {
-                        ScorerRow(playerName = "B. Fernandes", elapsed = "56", isHomeTeam = false)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Preview(showBackground = true, name = "Fixture Score Card - No Goals")
-@Composable
-private fun FixtureScoreCardNoGoalsPreview() {
-    MaterialTheme {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                // Match Status Badge
-                Surface(
-                    modifier = Modifier
-                        .padding(top = 12.dp)
-                        .clip(RoundedCornerShape(20.dp)),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(20.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = "NS",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Text(
-                            text = " • ",
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f),
-                        )
-                        Text(
-                            text = "15:00",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Teams and Score Row
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("⚪", fontSize = 24.sp)
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Real Madrid",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = "-",
-                                style = MaterialTheme.typography.headlineLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = "  :  ",
-                                style = MaterialTheme.typography.headlineLarge,
-                                fontWeight = FontWeight.Light,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                            )
-                            Text(
-                                text = "-",
-                                style = MaterialTheme.typography.headlineLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("🔵", fontSize = 24.sp)
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Barcelona",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-        }
-    }
-}
-

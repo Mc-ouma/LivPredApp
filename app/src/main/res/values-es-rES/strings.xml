@@ -6,7 +6,7 @@
     <string name="remove_ads">Eliminar Anuncios</string>
     <string name="subscription_title">Hazte Premium</string>
     <string name="subscription_header">Disfruta de una Experiencia sin Anuncios</string>
-    <string name="subscription_subheader">Suscríbete para eliminar todos los anuncios y apoyar el desarrollo de AI ScoreCast</string>
+    <string name="subscription_subheader">Suscríbete para eliminar anuncios y apoyar el desarrollo de Fultra</string>
     <string name="subscription_active_title">¡Eres Premium!</string>
     <string name="subscription_active_description">Tienes una suscripción activa. ¡Disfruta de tu experiencia sin anuncios!</string>
     <string name="subscription_manage_hint">Para gestionar tu suscripción, ve a Google Play Store > Suscripciones</string>

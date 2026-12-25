@@ -23,6 +23,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -58,14 +59,13 @@ fun UpgradePromptBanner(
     modifier: Modifier = Modifier,
     onUpgradeClick: () -> Unit
 ) {
-    Card(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onUpgradeClick),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        ),
-        shape = RoundedCornerShape(0.dp)
+        color = com.soccertips.predictx.ui.theme.ObsidianSurface,
+        shape = RoundedCornerShape(0.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, com.soccertips.predictx.ui.theme.VoltLimeBorder)
     ) {
         Row(
             modifier = Modifier
@@ -76,30 +76,35 @@ fun UpgradePromptBanner(
             Icon(
                 imageVector = Icons.Outlined.Star,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.primary
+                modifier = Modifier.size(18.dp),
+                tint = com.soccertips.predictx.ui.theme.VoltLime
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.upgrade_banner_title),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    style = MaterialTheme.typography.titleSmall,
+                    color = com.soccertips.predictx.ui.theme.SwissWhite
                 )
                 Text(
                     text = stringResource(R.string.upgrade_banner_subtitle),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                    color = com.soccertips.predictx.ui.theme.SwissMuted
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
             Button(
                 onClick = onUpgradeClick,
+                shape = MaterialTheme.shapes.small,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = com.soccertips.predictx.ui.theme.VoltLime,
+                    contentColor = com.soccertips.predictx.ui.theme.OnVoltLime
+                ),
                 contentPadding = ButtonDefaults.ContentPadding
             ) {
                 Text(
-                    text = stringResource(R.string.upgrade_button),
-                    style = MaterialTheme.typography.labelMedium
+                    text = stringResource(R.string.upgrade_button).uppercase(),
+                    style = com.soccertips.predictx.ui.theme.FultraMonoLabel
                 )
             }
         }

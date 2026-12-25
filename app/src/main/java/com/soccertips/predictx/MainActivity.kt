@@ -543,13 +543,13 @@ class MainActivity : AppCompatActivity() {
     private fun shareSuccess(matchCount: String, successRate: String, date: String) {
         val shareText =
             """
-                🎉 Perfect Betting Day! 🎉
-    
-                📅 Date: $date
-                🏆 All $matchCount matches won!
-                🎯 Success Rate: $successRate%
-    
-                #BettingSuccess #PerfectDay #SoccerTips
+                Fultra Matchday Analytics Report
+
+                Date: $date
+                Matches Confirmed: $matchCount
+                Model Accuracy: $successRate%
+
+                #Fultra #FootballAnalytics #MatchStats
             """.trimIndent()
 
         startActivity(
@@ -559,7 +559,7 @@ class MainActivity : AppCompatActivity() {
                     type = "text/plain"
                     putExtra(Intent.EXTRA_TEXT, shareText)
                 },
-                "Share Betting Success"
+                getString(R.string.share_success)
             )
         )
     }

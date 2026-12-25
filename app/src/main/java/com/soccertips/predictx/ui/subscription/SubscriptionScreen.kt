@@ -3,8 +3,9 @@ package com.soccertips.predictx.ui.subscription
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,22 +22,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -48,17 +47,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.android.billingclient.api.ProductDetails
 import com.soccertips.predictx.R
 import com.soccertips.predictx.manager.SubscriptionManager
+import com.soccertips.predictx.ui.theme.FultraMonoLabel
+import com.soccertips.predictx.ui.theme.FultraMonoScore
+import com.soccertips.predictx.ui.theme.ObsidianHairline
+import com.soccertips.predictx.ui.theme.ObsidianSurface
+import com.soccertips.predictx.ui.theme.ObsidianVoid
+import com.soccertips.predictx.ui.theme.OnVoltLime
+import com.soccertips.predictx.ui.theme.SwissMuted
+import com.soccertips.predictx.ui.theme.SwissSubtle
+import com.soccertips.predictx.ui.theme.SwissWhite
+import com.soccertips.predictx.ui.theme.VoltLime
+import com.soccertips.predictx.ui.theme.VoltLimeBorder
+import com.soccertips.predictx.ui.theme.VoltLimeSurface
 import com.soccertips.predictx.viewmodel.SubscriptionViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,30 +92,34 @@ fun SubscriptionScreen(
     BackHandler { goBack() }
 
     Scaffold(
+        containerColor = ObsidianVoid,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.subscription_title),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = goBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back)
+            Column {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Text(
+                            text = "FULTRA PRO",
+                            style = FultraMonoLabel,
+                            fontWeight = FontWeight.Bold,
+                            color = VoltLime
                         )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = Color.Unspecified,
-                    navigationIconContentColor = Color.Unspecified,
-                    titleContentColor = Color.Unspecified,
-                    actionIconContentColor = Color.Unspecified
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = goBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.back),
+                                tint = SwissWhite
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = ObsidianVoid,
+                        scrolledContainerColor = ObsidianVoid
+                    )
                 )
-            )
+                HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
+            }
         }
     ) { paddingValues ->
         Column(
@@ -135,12 +150,20 @@ fun SubscriptionScreen(
 private fun ActiveSubscriptionContent() {
     Spacer(modifier = Modifier.height(48.dp))
 
-    Icon(
-        imageVector = Icons.Outlined.Verified,
-        contentDescription = null,
-        modifier = Modifier.size(80.dp),
-        tint = MaterialTheme.colorScheme.primary
-    )
+    Box(
+        modifier = Modifier
+            .size(64.dp)
+            .background(VoltLimeSurface)
+            .border(1.dp, VoltLimeBorder),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Verified,
+            contentDescription = null,
+            modifier = Modifier.size(32.dp),
+            tint = VoltLime
+        )
+    }
 
     Spacer(modifier = Modifier.height(16.dp))
 
@@ -148,7 +171,7 @@ private fun ActiveSubscriptionContent() {
         text = stringResource(R.string.subscription_active_title),
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary
+        color = VoltLime
     )
 
     Spacer(modifier = Modifier.height(8.dp))
@@ -157,7 +180,7 @@ private fun ActiveSubscriptionContent() {
         text = stringResource(R.string.subscription_active_description),
         style = MaterialTheme.typography.bodyLarge,
         textAlign = TextAlign.Center,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = SwissWhite
     )
 
     Spacer(modifier = Modifier.height(24.dp))
@@ -166,7 +189,7 @@ private fun ActiveSubscriptionContent() {
         text = stringResource(R.string.subscription_manage_hint),
         style = MaterialTheme.typography.bodySmall,
         textAlign = TextAlign.Center,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = SwissMuted
     )
 }
 
@@ -179,23 +202,29 @@ private fun PaywallContent(
 ) {
     var selectedProductId by remember { mutableStateOf(SubscriptionManager.PRODUCT_ID_YEARLY) }
 
-    Spacer(modifier = Modifier.height(16.dp))
+    Spacer(modifier = Modifier.height(24.dp))
 
-    // Header
-    Icon(
-        imageVector = Icons.Outlined.Star,
-        contentDescription = null,
-        modifier = Modifier.size(64.dp),
-        tint = MaterialTheme.colorScheme.primary
-    )
+    Box(
+        modifier = Modifier
+            .background(VoltLimeSurface)
+            .border(1.dp, VoltLimeBorder)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    ) {
+        Text(
+            text = "AD-FREE TELEMETRY",
+            style = FultraMonoLabel,
+            color = VoltLime
+        )
+    }
 
-    Spacer(modifier = Modifier.height(12.dp))
+    Spacer(modifier = Modifier.height(14.dp))
 
     Text(
         text = stringResource(R.string.subscription_header),
-        style = MaterialTheme.typography.headlineSmall,
+        style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Bold,
-        textAlign = TextAlign.Center
+        textAlign = TextAlign.Center,
+        color = SwissWhite
     )
 
     Spacer(modifier = Modifier.height(8.dp))
@@ -204,27 +233,40 @@ private fun PaywallContent(
         text = stringResource(R.string.subscription_subheader),
         style = MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = SwissMuted
     )
 
     Spacer(modifier = Modifier.height(24.dp))
 
-    // Benefits
-    BenefitRow(Icons.Outlined.Block, stringResource(R.string.benefit_no_ads))
-    BenefitRow(Icons.Outlined.Speed, stringResource(R.string.benefit_faster_experience))
-    BenefitRow(Icons.Outlined.Star, stringResource(R.string.benefit_support_development))
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = ObsidianSurface,
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, ObsidianHairline)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            BenefitRow(Icons.Outlined.Block, stringResource(R.string.benefit_no_ads))
+            HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
+            BenefitRow(Icons.Outlined.Speed, stringResource(R.string.benefit_faster_experience))
+            HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
+            BenefitRow(Icons.Outlined.Star, stringResource(R.string.benefit_support_development))
+        }
+    }
 
     Spacer(modifier = Modifier.height(24.dp))
 
     if (!isConnected || products.isEmpty()) {
-        CircularProgressIndicator(modifier = Modifier.padding(16.dp))
+        CircularProgressIndicator(
+            modifier = Modifier.padding(16.dp),
+            color = VoltLime,
+            strokeWidth = 2.dp
+        )
         Text(
             text = stringResource(R.string.subscription_loading),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = FultraMonoLabel,
+            color = SwissMuted
         )
     } else {
-        // Plan cards
         val monthlyProduct = products.find { it.productId == SubscriptionManager.PRODUCT_ID_MONTHLY }
         val yearlyProduct = products.find { it.productId == SubscriptionManager.PRODUCT_ID_YEARLY }
 
@@ -237,7 +279,7 @@ private fun PaywallContent(
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         monthlyProduct?.let { product ->
             PlanCard(
@@ -250,7 +292,6 @@ private fun PaywallContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Subscribe button
         val selectedProduct = products.find { it.productId == selectedProductId }
         selectedProduct?.let { product ->
             val offerToken = product.subscriptionOfferDetails?.firstOrNull()?.offerToken
@@ -259,25 +300,30 @@ private fun PaywallContent(
                     onClick = { onPurchase(product, offerToken) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp),
-                    shape = MaterialTheme.shapes.medium,
+                        .height(52.dp),
+                    shape = MaterialTheme.shapes.small,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
+                        containerColor = VoltLime,
+                        contentColor = OnVoltLime
                     )
                 ) {
                     Text(
-                        text = stringResource(R.string.subscription_subscribe_button),
-                        style = MaterialTheme.typography.titleMedium,
+                        text = stringResource(R.string.subscription_subscribe_button).uppercase(),
+                        style = FultraMonoLabel,
                         fontWeight = FontWeight.Bold
                     )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         TextButton(onClick = onRestore) {
-            Text(stringResource(R.string.subscription_restore))
+            Text(
+                text = stringResource(R.string.subscription_restore).uppercase(),
+                style = FultraMonoLabel,
+                color = SwissMuted
+            )
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -286,8 +332,8 @@ private fun PaywallContent(
             text = stringResource(R.string.subscription_terms),
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            color = SwissSubtle,
+            modifier = Modifier.padding(horizontal = 8.dp)
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -299,19 +345,20 @@ private fun BenefitRow(icon: ImageVector, text: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.primary
+            modifier = Modifier.size(18.dp),
+            tint = VoltLime
         )
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyLarge
+            style = MaterialTheme.typography.bodyMedium,
+            color = SwissWhite
         )
     }
 }
@@ -334,25 +381,15 @@ private fun PlanCard(
         else -> ""
     }
 
-    val borderColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.outlineVariant,
-        label = "borderColor"
-    )
-
-    Card(
+    Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.small,
         border = BorderStroke(
-            width = if (isSelected) 2.dp else 1.dp,
-            color = borderColor
+            width = if (isSelected) 1.5.dp else 1.dp,
+            color = if (isSelected) VoltLime else ObsidianHairline
         ),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected)
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-            else MaterialTheme.colorScheme.surface
-        )
+        color = if (isSelected) VoltLimeSurface else ObsidianSurface
     ) {
         Row(
             modifier = Modifier
@@ -362,47 +399,49 @@ private fun PlanCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
-                        text = periodLabel,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        text = periodLabel.uppercase(),
+                        style = FultraMonoLabel,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isSelected) VoltLime else SwissWhite
                     )
                     if (isBestValue) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primary
-                            ),
-                            shape = MaterialTheme.shapes.extraSmall
+                        Box(
+                            modifier = Modifier
+                                .background(VoltLime)
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = stringResource(R.string.best_value),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                style = FultraMonoLabel,
+                                fontWeight = FontWeight.Bold,
+                                color = OnVoltLime
                             )
                         }
                     }
                 }
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = product.description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = SwissMuted
                 )
             }
 
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = price,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    style = FultraMonoScore.copy(fontSize = 20.sp),
+                    color = if (isSelected) VoltLime else SwissWhite
                 )
                 Text(
-                    text = "/$periodLabel",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "/${periodLabel.uppercase()}",
+                    style = FultraMonoLabel,
+                    color = SwissMuted
                 )
             }
         }

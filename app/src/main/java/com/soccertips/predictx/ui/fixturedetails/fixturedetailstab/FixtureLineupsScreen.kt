@@ -132,8 +132,9 @@ fun FixtureLineupsScreen(lineups: Pair<TeamLineup, TeamLineup>) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                shape = RoundedCornerShape(16.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                shape = MaterialTheme.shapes.small,
+                border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
@@ -175,8 +176,9 @@ fun FixtureLineupsScreen(lineups: Pair<TeamLineup, TeamLineup>) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                shape = RoundedCornerShape(16.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                shape = MaterialTheme.shapes.small,
+                border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
@@ -217,10 +219,10 @@ fun FixtureLineupsScreen(lineups: Pair<TeamLineup, TeamLineup>) {
     }
 }
 
-// Football pitch colors
-private val PitchGreen = Color(0xFF2E7D32)
-private val PitchLightGreen = Color(0xFF388E3C)
-private val PitchLineColor = Color.White.copy(alpha = 0.9f)
+// Swiss architectural tactical pitch colors (flat obsidian + crisp hairline markings)
+private val PitchGreen = Color(0xFF101318)
+private val PitchLightGreen = Color(0xFF141820)
+private val PitchLineColor = Color(0xFF343B48)
 
 // Position types for fallback logic
 private enum class PositionType { GK, DEF, MID, FWD }
@@ -670,11 +672,10 @@ fun PlayerMarker(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.width(columnWidth)
         ) {
-            // Player circle with number
+            // Player circle with number — strictly flat, zero shadow
             Box(
                 modifier = Modifier
                     .size(markerSize)
-                    .shadow(4.dp, CircleShape)
                     .clip(CircleShape)
                     .background(primaryColor)
                     .border(1.5.dp, borderColor, CircleShape),
@@ -701,11 +702,11 @@ fun PlayerMarker(
                 textAlign = TextAlign.Center,
                 lineHeight = 10.sp,
                 modifier = Modifier
-                    .shadow(2.dp, RoundedCornerShape(3.dp))
                     .background(
-                        Color.Black.copy(alpha = 0.7f),
-                        RoundedCornerShape(3.dp)
+                        Color(0xFF0A0B0D),
+                        RoundedCornerShape(2.dp)
                     )
+                    .border(0.5.dp, Color(0xFF252932), RoundedCornerShape(2.dp))
                     .padding(horizontal = 4.dp, vertical = 1.dp)
             )
         }

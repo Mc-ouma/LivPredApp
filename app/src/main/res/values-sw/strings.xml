@@ -29,7 +29,7 @@
     <string name="category">Kategoria</string>
 
     <!-- Navigation and UI -->
-    <string name="categories">Kategoria</string>
+    <string name="categories">Kituo cha Mechi</string>
     <string name="favorites">Vipendwa</string>
     <string name="saved">Vilivyohifadhiwa</string>
     <string name="information">Habari</string>
@@ -55,14 +55,14 @@
     <string name="other_feedback">Maoni Mengine</string>
 
     <!-- Prediction Categories -->
-    <string name="over_under">Zaidi/Chini</string>
+    <string name="over_under">Takwimu za Mabao</string>
     <string name="btts">Timu Zote Kufunga</string>
-    <string name="daily_2_odds">Uwiano wa Kila Siku 2</string>
-    <string name="combo">Mchanganyiko</string>
-    <string name="ht_ft">Nusu/Mwisho</string>
-    <string name="home_away">Nyumbani/Ugenini</string>
-    <string name="daily_bonus">Bonasi ya Kila Siku</string>
-    <string name="extra_picks">Uchaguzi wa Ziada</string>
+    <string name="daily_2_odds">Faharasa Kuu</string>
+    <string name="combo">Mechi Mchanganyiko</string>
+    <string name="ht_ft">Kipindi cha 1 / Mwisho</string>
+    <string name="home_away">Nyumbani na Ugenini</string>
+    <string name="daily_bonus">Mechi Maalum</string>
+    <string name="extra_picks">Orodha ya Ziada</string>
 
     <!-- Prediction Carousel -->
     <string name="goals_for">Magoli yaliyofungwa:</string>
@@ -85,7 +85,7 @@
     <string name="no_head_to_head_history_available">Hakuna historia ya mikutano inayopatikana</string>
     <string name="draws_format">Sare: %d</string>
     <string name="last_5_matches">Mechi 5 za Mwisho</string>
-    <string name="match_prediction_overview">Muhtasari wa Utabiri wa Mechi</string>
+    <string name="match_prediction_overview">Muundo wa Uwezekano</string>
     <string name="team_wins_format">%s: %d</string>
     <string name="goals_analysis">Uchambuzi wa Magoli</string>
     <string name="home__">Nyumbani: %1$s</string>
@@ -105,7 +105,7 @@
     <string name="no_data_available">Hakuna data inayopatikana</string>
     <string name="removed_from_favorites">Imeondolewa kutoka vipendwa</string>
     <string name="undo">Tendua</string>
-    <string name="no_categories_available">Hakuna kategoria zinazopatikana. Jiunge na chaneli yetu ya Telegram.</string>
+    <string name="no_categories_available">Hakuna faharasa za mechi kwa sasa. Kagua mtandao wako na ujaribu tena.</string>
     <string name="failed_to_fetch_data">Imeshindwa kupata data</string>
     <string name="error_loading_categories">Hitilafu kupakia kategoria</string>
     <string name="no_standings_found">Hakuna msimamo uliopatikana</string>
@@ -122,7 +122,7 @@
     <string name="final_score_format">Matokeo ya Mwisho: %d - %d</string>
     <string name="league_format">Ligi: %s</string>
     <string name="date_format">Tarehe: %s Wakati: %s</string>
-    <string name="your_pick_format">Chaguo lako: %s</string>
+    <string name="your_pick_format">Mtazamo wa Muundo: %s</string>
     <string name="vs">VS</string>
 
     <!-- Content Descriptions -->
@@ -147,17 +147,17 @@
     <string name="logo_pulse">logoPulse</string>
     <string name="pulse_animation">pulseAnimation</string>
     <string name="tab_content_transition">Mabadiliko ya Maudhui ya Tab</string>
-    <string name="home_categories">Nyumbani</string>
+    <string name="home_categories">Mechi</string>
 
     <!-- Fixture Details Strings -->
     <string name="loading">Inapakia…</string>
-    <string name="no_predictions_available">Hakuna utabiri unaopatikana.</string>
+    <string name="no_predictions_available">Hakuna uchambuzi wa mechi kwa sasa.</string>
     <string name="no_fixtures_available">Hakuna ratiba inayopatikana</string>
     <string name="no_head_to_head_data_available">Hakuna data ya H2H inayopatikana</string>
     <string name="no_events_available">Hakuna matukio yanayopatikana</string>
     <string name="no_standings_available">Hakuna msimamo unaopatikana</string>
     <string name="date_unavailable">Tarehe haipatikani</string>
-    <string name="watch_ad_for_extra_predictions">Tazama tangazo kwa utabiri wa ziada</string>
+    <string name="watch_ad_for_extra_predictions">Tazama tangazo kwa uchambuzi zaidi</string>
     <string name="stats">Takwimu</string>
     <string name="na">H/K</string>
     <string name="substitutes">Wabadala</string>
@@ -182,7 +182,7 @@
     
     <!-- Daily Reminder Notifications -->
     <string name="daily_reminder_channel_name">Vikumbusho vya Kila Siku</string>
-    <string name="daily_reminder_channel_description">Vikumbusho vya kila siku kuhusu utabiri na mechi</string>
+    <string name="daily_reminder_channel_description">Vikumbusho vya kila siku kuhusu mechi na takwimu za soka</string>
     
     <!-- Notification Channels -->
     <string name="match_reminder_channel_name">Vikumbusho vya Mechi</string>
@@ -191,31 +191,31 @@
     <string name="match_updates_channel_description">Sasisho za moja kwa moja na matokeo</string>
     <string name="fcm_channel_name">Arifa za FCM</string>
     <string name="fcm_channel_description">Arifa kutoka Firebase Cloud Messaging</string>
-    <string name="betting_success_channel_name">Arifa za Mafanikio</string>
-    <string name="betting_success_channel_description">Arifa za siku za kubeti zenye mafanikio</string>
+    <string name="betting_success_channel_name">Ripoti za Usahihi</string>
+    <string name="betting_success_channel_description">Muhtasari wakati uchambuzi wa kila siku unafikia usahihi kamili</string>
     
-    <string name="daily_reminder_title">⚽ Tahadhari ya Siku ya Mechi!</string>
-    <string name="daily_reminder_body">🔥 Utabiri wa moto uko tayari! Usikose ubashiri wa kushinda wa leo 🏆</string>
-    <string name="afternoon_reminder_title">🎯 Mechi Zinaanza Hivi Karibuni!</string>
-    <string name="afternoon_reminder_body">⏰ Wakati mkuu unaanza hivi karibuni! Angalia utabiri wako kabla haijachelewa 💪</string>
+    <string name="daily_reminder_title">Uchambuzi wa Mechi Uko Tayari</string>
+    <string name="daily_reminder_body">Takwimu za soka, fomu za timu na mitazamo ya leo zinapatikana kwenye Fultra.</string>
+    <string name="afternoon_reminder_title">Mechi Zinaanza Hivi Karibuni</string>
+    <string name="afternoon_reminder_body">Mechi zinakaribia kuanza. Kagua vikosi, H2H na takwimu za timu.</string>
     
     <!-- Notification Action Buttons -->
     <string name="view_details">Tazama Maelezo</string>
-    <string name="share_success">Shiriki Mafanikio</string>
+    <string name="share_success">Shiriki Ripoti</string>
     <string name="match_update_title">Sasisho la Mechi</string>
     <string name="match_update_fallback">Mechi imesasishwa. Gusa kutazama maelezo.</string>
-    <string name="perfect_betting_day_fallback">🎉 Siku Kamili ya Kubeti!</string>
-    <string name="matches_won_summary">mechi %d zilishinda</string>
-    <string name="success_rate_summary">🎯 Kiwango cha Mafanikio: %1$s%%\n📊 %2$s\n\n📋 Matokeo:\n%3$s</string>
-    <string name="share_betting_success">🎉 Siku kamili ya kubeti! Mechi zote %1$s zilishinda na kiwango cha mafanikio %2$s%%! 🎯</string>
+    <string name="perfect_betting_day_fallback">Usahihi wa 100%%</string>
+    <string name="matches_won_summary">Mechi %d zimethibitishwa</string>
+    <string name="success_rate_summary">Usahihi: %1$s%%\n%2$s\n\nMatokeo:\n%3$s</string>
+    <string name="share_betting_success">Fultra Analytics: Usahihi wa %2$s%% katika mechi %1$s za soka.</string>
     
     <!-- Notification Permission Dialogs -->
     <string name="notification_permission_title">Washa Arifa</string>
-    <string name="notification_permission_message">🔔 Kaa na habari za utabiri na vikumbusho vya kila siku!\n\nArifa zinakusaidia:\n• Kupata tahadhari za utabiri wa kila siku\n• Kutokosa mechi muhimu\n• Kupata vidokezo vya kushinda kwa wakati</string>
+    <string name="notification_permission_message">Pata takwimu na taarifa za mechi za soka kwa wakati.\n\nArifa zinakusaidia:\n• Kupata muhtasari wa mechi za siku\n• Kupata ukumbusho dakika 15 kabla ya mechi\n• Kufuatilia matokeo na ripoti za mechi</string>
     <string name="notification_permission_enable">Washa</string>
     <string name="notification_permission_not_now">Si Sasa</string>
     <string name="notification_disabled_title">Arifa Zimezimwa</string>
-    <string name="notification_disabled_message">🔕 Umezima arifa.\n\nIli kupata tahadhari za mechi na utabiri wa kila siku, washa arifa katika Mipangilio.</string>
+    <string name="notification_disabled_message">Arifa zimezimwa.\n\nWasha arifa kwenye Mipangilio ili kupokea vikumbusho na uchambuzi wa kila siku.</string>
     <string name="notification_open_settings">Fungua Mipangilio</string>
     <string name="notification_enabled_toast">Arifa zimewashwa! 🎉</string>
     <string name="notification_disabled_toast">Arifa zimezimwa. Unaweza kuziwasha katika Mipangilio.</string>
@@ -232,16 +232,16 @@
     <string name="ad_not_available">Tangazo halipatikani</string>
     <string name="ad_not_available_message">Hakuna tangazo kwa sasa. Jaribu tena baadaye.</string>
     <string name="age_years">Miaka %d</string>
-    <string name="all_matches_won_with_rate">Mechi zote zilishinda! (%1$d/%2$d) - Kiwango cha mafanikio: %3$.1f%%</string>
+    <string name="all_matches_won_with_rate">Mechi zote %d zilizochambuliwa zimethibitishwa (%d%% usahihi).</string>
     <string name="and_more_matches">…na mechi %d zaidi</string>
     <string name="an_error_occurred_please_check_your_internet_or_check_again_later">Kosa limetokea. Angalia mtandao wako au jaribu tena baadaye.</string>
     <string name="an_update_has_been_downloaded">Sasisho limepakuliwa.</string>
     <string name="app_update_available">Sasisho la programu linapatikana</string>
     <string name="average_goals">Wastani wa magoli</string>
     <string name="ball_possession">Umiliki wa mpira</string>
-    <string name="betting_success_detailed_stats">📊 Mechi %1$d/%2$d zilishinda\n🎯 Kiwango cha mafanikio: %3$.1f%%\n📋 Kategoria: %4$s</string>
-    <string name="betting_success_fallback_share_text">🎉 Siku ya mafanikio! Mechi nyingi zilishinda!</string>
-    <string name="betting_success_share_text">🎉 Siku kamili! Mechi zote %1$d zilishinda na mafanikio %2$.1f%%! 🎯\n📱 Pakua programu: %3$s</string>
+    <string name="betting_success_detailed_stats">Usahihi: %1$d%%\nZilizothibitishwa: %2$d/%3$d\nTarehe: %4$s\n\nMatokeo:\n</string>
+    <string name="betting_success_fallback_share_text">Fultra Analytics: Usahihi wa %2$d%% katika mechi %1$d tarehe %3$s.</string>
+    <string name="betting_success_share_text">Fultra Analytics: %1$s imefikia usahihi wa %3$d%% (mechi %2$d/%2$d) tarehe %4$s.</string>
     <string name="biggest_losses">Hasara kubwa zaidi</string>
     <string name="biggest_streak">Mfuatano mrefu zaidi</string>
     <string name="biggest_wins">Ushindi mkubwa zaidi</string>
@@ -255,7 +255,7 @@
     <string name="corner_kicks">Mapigo ya kona</string>
     <string name="country">Nchi</string>
     <string name="critical_update_message">Sasisho muhimu linapatikana. Tafadhali sasisha programu kuendelea kuitumia.</string>
-    <string name="date_label">Tarehe</string>
+    <string name="date_label">Tarehe: %s</string>
     <string name="date_pattern_display">dd MMM yyyy</string>
     <string name="date_pattern_input">yyyy-MM-dd</string>
     <string name="date_pattern_output">d MMMM yyyy</string>
@@ -299,7 +299,7 @@
     <string name="losses">Hasara</string>
     <string name="lost">Imeshindwa</string>
     <string name="matches_count_plural">mechi</string>
-    <string name="match_results_label">Matokeo ya mechi</string>
+    <string name="match_results_label">Matokeo ya Mechi:</string>
     <string name="max_passes_message">Umefika kiwango cha juu cha pasi.</string>
     <string name="max_passes_title">Pasi za Juu Zimefikiwa</string>
     <string name="minutes_0_15">0\'–15\'</string>
@@ -330,10 +330,10 @@
     <string name="penalty_confirmed">Penalti Imethibitishwa</string>
     <string name="percentage_format">%d%%</string>
     <string name="percent_suffix">%</string>
-    <string name="perfect_betting_day">🎉 Siku kamili ya kubeti!</string>
-    <string name="perfect_day_in_category">%s: Mechi zote zilishinda! 🏆</string>
-    <string name="perfect_day_stats">%1$d/%2$d zilishinda (100%% mafanikio)</string>
-    <string name="pick_label">Chaguo:</string>
+    <string name="perfect_betting_day">Usahihi wa 100%% wa Mechi za Siku</string>
+    <string name="perfect_day_in_category">Usahihi wa 100%% katika %s</string>
+    <string name="perfect_day_stats">Mechi %1$d/%2$d zimethibitishwa</string>
+    <string name="pick_label">MTAZAMO</string>
     <string name="played">Imechezwa</string>
     <string name="player_photo">Picha ya Mchezaji</string>
     <string name="points">Pointi</string>
@@ -360,7 +360,7 @@
     <string name="show_stadium_details">Onyesha maelezo ya uwanja</string>
     <string name="stadium">Uwanja</string>
     <string name="starting_eleven">Timu ya Kwanza</string>
-    <string name="success_rate_label">Kiwango cha mafanikio</string>
+    <string name="success_rate_label">Usahihi: %d%%</string>
     <string name="surface">Uso</string>
     <string name="team">Timu</string>
     <string name="team_a">Timu A</string>
@@ -401,17 +401,17 @@
     <string name="category_draw">Sare</string>
     <string name="category_home_win">Ushindi wa nyumbani</string>
     <string name="category_home_win_or_draw">Ushindi wa nyumbani au sare</string>
-    <string name="category_label">Kategoria</string>
-    <string name="category_matches_won">Mechi zilizoshinda</string>
+    <string name="category_label">Faharasa: %s</string>
+    <string name="category_matches_won">%1$s — mechi %2$d zimethibitishwa</string>
     <string name="category_over_goals">Magoli zaidi ya %s</string>
-    <string name="category_today_tips">Vidokezo vya leo</string>
+    <string name="category_today_tips">Ratiba ya Leo</string>
     <string name="category_under_goals">Magoli chini ya %s</string>
 
     <!-- Subscription -->
     <string name="remove_ads">Ondoa Matangazo</string>
     <string name="subscription_title">Kuwa Premium</string>
     <string name="subscription_header">Furahia Bila Matangazo</string>
-    <string name="subscription_subheader">Jiunge na usajili ili kuondoa matangazo yote na kusaidia uendelezaji wa AI ScoreCast</string>
+    <string name="subscription_subheader">Jiandikishe kuondoa matangazo yote na kusaidia maendeleo ya Fultra</string>
     <string name="subscription_active_title">Uko Premium!</string>
     <string name="subscription_active_description">Uko kwa premium. Enjoy premium wako bila matangazo!</string>
     <string name="subscription_manage_hint">Ili kudhibiti usajili wako, nenda Google Play Store > Usajili</string>

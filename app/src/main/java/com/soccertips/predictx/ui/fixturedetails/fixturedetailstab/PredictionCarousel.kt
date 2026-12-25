@@ -3,6 +3,8 @@ package com.soccertips.predictx.ui.fixturedetails.fixturedetailstab
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +43,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 import com.soccertips.predictx.R
+import com.soccertips.predictx.ui.components.PagerSettledHaptics
+import com.soccertips.predictx.ui.components.SwissPagerIndicatorRail
+import com.soccertips.predictx.ui.components.SwissSegmentedSwipeTabs
+import com.soccertips.predictx.ui.components.swissPagerPageTransition
 import com.soccertips.predictx.data.model.prediction.Comparison
 import com.soccertips.predictx.data.model.prediction.GoalData
 import com.soccertips.predictx.data.model.prediction.H2H
@@ -59,38 +65,65 @@ fun PredictionCarousel(
         h2h: List<H2H>,
 ) {
         val pagerState = rememberPagerState(pageCount = { 4 })
-        val cardHeight = 520.dp // Increased height for better content fit
+        val tabLabels = listOf(
+                stringResource(R.string.tab_model),
+                stringResource(R.string.tab_form),
+                stringResource(R.string.tab_goals),
+                stringResource(R.string.tab_h2h)
+        )
+        val cardHeight = 520.dp
+
+        PagerSettledHaptics(pagerState)
 
         Column {
+                // Continuous finger-tracked 4-segment Swiss swipe tab bar
+                SwissSegmentedSwipeTabs(
+                        titles = tabLabels,
+                        pagerState = pagerState,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
+                )
 
-                // Horizontal pager for cards
+                // Horizontal pager with subtle edge peek so nested swipeability is unmistakably clear
                 HorizontalPager(
                         state = pagerState,
                         modifier = Modifier.fillMaxWidth().height(cardHeight),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                        pageSpacing = 10.dp,
                         beyondViewportPageCount = 1
                 ) { page ->
-                        when (page) {
-                                0 -> PredictionOverviewCard(predictions)
-                                1 -> TeamFormComparisonCard(comparison, teams)
-                                2 -> GoalsAnalysisCard(teams)
-                                3 -> HeadToHeadCard(h2h)
+                        Box(
+                                modifier = Modifier
+                                        .fillMaxSize()
+                                        .swissPagerPageTransition(pagerState, page, minAlpha = 0.6f)
+                        ) {
+                                when (page) {
+                                        0 -> PredictionOverviewCard(predictions)
+                                        1 -> TeamFormComparisonCard(comparison, teams)
+                                        2 -> GoalsAnalysisCard(teams)
+                                        3 -> HeadToHeadCard(h2h)
+                                }
                         }
                 }
 
-                // Page indicator
-                Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.Center) {
-                        repeat(4) { page ->
-                                Box(
-                                        Modifier.size(if (pagerState.currentPage == page) 20.dp else 14.dp)
-                                                .padding(4.dp)
-                                                .background(
-                                                        if (pagerState.currentPage == page)
-                                                                MaterialTheme.colorScheme.primary
-                                                        else MaterialTheme.colorScheme.secondary,
-                                                        CircleShape
-                                                )
-                                )
-                        }
+                // Tabular index counter + continuous rail footer
+                Row(
+                        modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                        Text(
+                                text = "${(pagerState.currentPage + 1).toString().padStart(2, '0')} / 04",
+                                style = com.soccertips.predictx.ui.theme.FultraMonoLabel,
+                                color = com.soccertips.predictx.ui.theme.VoltLime
+                        )
+                        SwissPagerIndicatorRail(
+                                pagerState = pagerState,
+                                pageCount = 4,
+                                height = 2.dp,
+                                modifier = Modifier.weight(1f)
+                        )
                 }
         }
 }
@@ -98,8 +131,11 @@ fun PredictionCarousel(
 @Composable
 fun GoalsAnalysisCard(teams: Teams) {
         OutlinedCard(
-                modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(16.dp),
-                elevation = CardDefaults.cardElevation(4.dp)
+                modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 4.dp, vertical = 4.dp),
+                elevation = CardDefaults.cardElevation(0.dp),
+                shape = MaterialTheme.shapes.small,
+                border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
+                colors = CardDefaults.outlinedCardColors(containerColor = com.soccertips.predictx.ui.theme.ObsidianSurface)
         ) {
                 Column(
                         modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
@@ -173,7 +209,8 @@ fun GoalsAnalysisCard(teams: Teams) {
                                 colors = CardDefaults.cardColors(
                                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                 ),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = MaterialTheme.shapes.small,
+                                border = com.soccertips.predictx.ui.theme.LocalCardBorder.current
                         ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                         Row(
@@ -210,8 +247,8 @@ fun GoalsAnalysisCard(teams: Teams) {
                                                 homeAvg = teams.home.last_5.goals.against.average,
                                                 awayValue = teams.away.last_5.goals.against.total,
                                                 awayAvg = teams.away.last_5.goals.against.average,
-                                                homeColor = Color(0xFFE57373),
-                                                awayColor = Color(0xFFEF9A9A),
+                                                homeColor = com.soccertips.predictx.ui.theme.SignalNegative,
+                                                awayColor = com.soccertips.predictx.ui.theme.SignalNeutral,
                                                 invertBetter = true
                                         )
                                 }
@@ -225,7 +262,8 @@ fun GoalsAnalysisCard(teams: Teams) {
                                 colors = CardDefaults.cardColors(
                                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                 ),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = MaterialTheme.shapes.small,
+                                border = com.soccertips.predictx.ui.theme.LocalCardBorder.current
                         ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                         Row(
@@ -381,15 +419,13 @@ fun GoalComparisonRow(
                                 Box(
                                         modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(10.dp)
-                                                .clip(RoundedCornerShape(5.dp))
+                                                .height(6.dp)
                                                 .background(homeColor.copy(alpha = 0.2f))
                                 ) {
                                         Box(
                                                 modifier = Modifier
                                                         .fillMaxWidth(homeValue / maxValue)
                                                         .fillMaxHeight()
-                                                        .clip(RoundedCornerShape(5.dp))
                                                         .background(homeColor)
                                         )
                                 }
@@ -400,15 +436,13 @@ fun GoalComparisonRow(
                                 Box(
                                         modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(10.dp)
-                                                .clip(RoundedCornerShape(5.dp))
+                                                .height(6.dp)
                                                 .background(awayColor.copy(alpha = 0.2f))
                                 ) {
                                         Box(
                                                 modifier = Modifier
                                                         .fillMaxWidth(awayValue / maxValue)
                                                         .fillMaxHeight()
-                                                        .clip(RoundedCornerShape(5.dp))
                                                         .background(awayColor)
                                         )
                                 }
@@ -470,8 +504,11 @@ fun SeasonStatItem(
 @Composable
 fun HeadToHeadCard(h2h: List<H2H>) {
         OutlinedCard(
-                modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(16.dp),
-                elevation = CardDefaults.cardElevation(4.dp)
+                modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 4.dp, vertical = 4.dp),
+                elevation = CardDefaults.cardElevation(0.dp),
+                shape = MaterialTheme.shapes.small,
+                border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
+                colors = CardDefaults.outlinedCardColors(containerColor = com.soccertips.predictx.ui.theme.ObsidianSurface)
         ) {
                 Column(
                         modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
@@ -707,7 +744,8 @@ fun HeadToHeadCard(h2h: List<H2H>) {
                                                                         else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                                                 }
                                                         ),
-                                                        shape = RoundedCornerShape(12.dp)
+                                                        shape = MaterialTheme.shapes.small,
+                                border = com.soccertips.predictx.ui.theme.LocalCardBorder.current
                                                 ) {
                                                         Column(modifier = Modifier.padding(10.dp)) {
                                                                 // Date and competition
@@ -820,8 +858,11 @@ fun PredictionOverviewCard(predictions: Predictions) {
         val awayPercent = predictions.percent.away.removeSuffix("%").toFloatOrNull() ?: 0f
 
         OutlinedCard(
-                modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(16.dp),
-                elevation = CardDefaults.cardElevation(4.dp)
+                modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 4.dp, vertical = 4.dp),
+                elevation = CardDefaults.cardElevation(0.dp),
+                shape = MaterialTheme.shapes.small,
+                border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
+                colors = CardDefaults.outlinedCardColors(containerColor = com.soccertips.predictx.ui.theme.ObsidianSurface)
         ) {
                 Column(
                         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -835,12 +876,12 @@ fun PredictionOverviewCard(predictions: Predictions) {
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        // Custom Pie Chart Visual Representation using Canvas
+                        // Custom flat architectural ring chart using Canvas
                         PieChartVisual(
                                 homePercent = homePercent,
                                 drawPercent = drawPercent,
                                 awayPercent = awayPercent,
-                                modifier = Modifier.size(200.dp).padding(8.dp)
+                                modifier = Modifier.size(180.dp).padding(8.dp)
                         )
 
                         Spacer(modifier = Modifier.height(16.dp))
@@ -867,7 +908,7 @@ fun PredictionOverviewCard(predictions: Predictions) {
                         Spacer(modifier = Modifier.height(16.dp))
 
                         Text(
-                                text = predictions.advice,
+                                text = com.soccertips.predictx.util.BrandCopySanitizer.sanitizeOutlookValue(predictions.advice),
                                 style = MaterialTheme.typography.bodyMedium,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(8.dp)
@@ -898,55 +939,53 @@ fun PieChartVisual(
         awayPercent: Float,
         modifier: Modifier = Modifier
 ) {
-        val primaryColor = MaterialTheme.colorScheme.primary
-        val secondaryColor = MaterialTheme.colorScheme.secondary
-        val tertiaryColor = MaterialTheme.colorScheme.tertiary
+        val primaryColor = com.soccertips.predictx.ui.theme.VoltLime
+        val secondaryColor = com.soccertips.predictx.ui.theme.SwissWhite
+        val tertiaryColor = com.soccertips.predictx.ui.theme.SignalNeutral
         Canvas(modifier = modifier) {
-                val canvasWidth = size.width
-                val canvasHeight = size.height
-                val radius = minOf(canvasWidth, canvasHeight) / 2
-                val centerX = canvasWidth / 2
-                val centerY = canvasHeight / 2
+                val strokeWidth = 18.dp.toPx()
+                val diameter = minOf(size.width, size.height) - strokeWidth
+                val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
+                val arcSize = Size(diameter, diameter)
+                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeWidth)
 
-                val total = homePercent + drawPercent + awayPercent
+                val total = (homePercent + drawPercent + awayPercent).coerceAtLeast(1f)
                 val homeSweepAngle = 360f * (homePercent / total)
                 val drawSweepAngle = 360f * (drawPercent / total)
                 val awaySweepAngle = 360f * (awayPercent / total)
 
-                var startAngle = 0f
+                var startAngle = -90f
 
-                // Home section
                 drawArc(
                         color = primaryColor,
                         startAngle = startAngle,
                         sweepAngle = homeSweepAngle,
-                        useCenter = true,
-                        topLeft = Offset(centerX - radius, centerY - radius),
-                        size = Size(radius * 2, radius * 2)
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = stroke
                 )
-
                 startAngle += homeSweepAngle
 
-                // Draw section
                 drawArc(
                         color = secondaryColor,
                         startAngle = startAngle,
                         sweepAngle = drawSweepAngle,
-                        useCenter = true,
-                        topLeft = Offset(centerX - radius, centerY - radius),
-                        size = Size(radius * 2, radius * 2)
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = stroke
                 )
-
                 startAngle += drawSweepAngle
 
-                // Away section
                 drawArc(
                         color = tertiaryColor,
                         startAngle = startAngle,
                         sweepAngle = awaySweepAngle,
-                        useCenter = true,
-                        topLeft = Offset(centerX - radius, centerY - radius),
-                        size = Size(radius * 2, radius * 2)
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = stroke
                 )
         }
 }
@@ -954,17 +993,20 @@ fun PieChartVisual(
 @Composable
 fun LegendItem(color: Color, text: String) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(12.dp).background(color, CircleShape))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(text = text, style = MaterialTheme.typography.bodySmall)
+                Box(modifier = Modifier.size(8.dp).background(color))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(text = text, style = com.soccertips.predictx.ui.theme.FultraMonoLabel)
         }
 }
 
 @Composable
 fun TeamFormComparisonCard(comparison: Comparison, teams: Teams) {
         OutlinedCard(
-                modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(16.dp),
-                elevation = CardDefaults.cardElevation(4.dp)
+                modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 4.dp, vertical = 4.dp),
+                elevation = CardDefaults.cardElevation(0.dp),
+                shape = MaterialTheme.shapes.small,
+                border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
+                colors = CardDefaults.outlinedCardColors(containerColor = com.soccertips.predictx.ui.theme.ObsidianSurface)
         ) {
                 Column(
                         modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),

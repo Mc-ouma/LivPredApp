@@ -2,82 +2,77 @@ package com.soccertips.predictx
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateIntOffset
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.soccertips.predictx.navigation.Routes
 import com.soccertips.predictx.ui.categories.CategoriesScreen
+import com.soccertips.predictx.ui.components.PagerSettledHaptics
+import com.soccertips.predictx.ui.components.SwissPagerIndicatorRail
+import com.soccertips.predictx.ui.components.swissPagerPageTransition
 import com.soccertips.predictx.ui.favorites.FavoritesScreen
+import com.soccertips.predictx.ui.theme.FultraMonoLabel
+import com.soccertips.predictx.ui.theme.ObsidianHairline
+import com.soccertips.predictx.ui.theme.ObsidianSurface
+import com.soccertips.predictx.ui.theme.ObsidianVoid
+import com.soccertips.predictx.ui.theme.OnVoltLime
+import com.soccertips.predictx.ui.theme.SwissMuted
+import com.soccertips.predictx.ui.theme.SwissSubtle
+import com.soccertips.predictx.ui.theme.SwissWhite
+import com.soccertips.predictx.ui.theme.VoltLime
 import com.soccertips.predictx.viewmodel.FavoritesViewModel
 import com.soccertips.predictx.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
@@ -94,17 +89,17 @@ sealed class BottomNavScreens(
         BottomNavScreens(
             "categories",
             R.string.home_categories,
-            Icons.Filled.Home,
-            Icons.Outlined.Home,
+            Icons.Filled.GridView,
+            Icons.Outlined.GridView,
             false,
             null
         )
 
     data class Favorite(
         override val route: String = "favorites",
-        @StringRes override val title: Int = R.string.favorites,
-        override val selectedIcon: ImageVector = Icons.Filled.Favorite,
-        override val unselectedIcon: ImageVector = Icons.Filled.FavoriteBorder,
+        @StringRes override val title: Int = R.string.saved,
+        override val selectedIcon: ImageVector = Icons.Filled.Bookmark,
+        override val unselectedIcon: ImageVector = Icons.Outlined.BookmarkBorder,
         override val hasNews: Boolean = false,
         override val badgeCount: Int? = null
     ) : BottomNavScreens(route, title, selectedIcon, unselectedIcon, hasNews, badgeCount)
@@ -117,7 +112,7 @@ fun HomeScreen(navController: NavController) {
     val retryLabel = stringResource(R.string.retry)
     val favoritesViewModel: FavoritesViewModel = hiltViewModel()
     val favoriteCount by
-    favoritesViewModel.favoriteCount.collectAsStateWithLifecycle(initialValue = 0)
+        favoritesViewModel.favoriteCount.collectAsStateWithLifecycle(initialValue = 0)
     val mainViewModel: MainViewModel = hiltViewModel()
     val networkUiState by mainViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -127,12 +122,11 @@ fun HomeScreen(navController: NavController) {
             BottomNavScreens.Categories,
             BottomNavScreens.Favorite(badgeCount = favoriteCount),
         )
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val pagerState = rememberPagerState { items.size }
     val selectedItemIndex = pagerState.currentPage
     val scope = rememberCoroutineScope()
 
-    // Let Android handle Back on Home, including predictive back and task lifecycle.
     BackHandler(enabled = pagerState.currentPage != 0) {
         scope.launch { pagerState.animateScrollToPage(0) }
     }
@@ -151,83 +145,52 @@ fun HomeScreen(navController: NavController) {
         }
     }
 
+    PagerSettledHaptics(pagerState)
+
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = ObsidianVoid,
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState, modifier = Modifier.padding(16.dp))
         },
         topBar = {
-            HomeTopBar(selectedItemIndex = selectedItemIndex, scrollBehavior = scrollBehavior, navController = navController)
+            HomeTopBar(
+                selectedItemIndex = selectedItemIndex,
+                scrollBehavior = scrollBehavior,
+                navController = navController
+            )
         },
         bottomBar = {
-            AnimatedNavigationBar(
+            SwissBottomNavBar(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(ObsidianSurface)
                     .navigationBarsPadding(),
-                selectedItem = pagerState.currentPage,
+                pagerState = pagerState,
                 onItemSelected = { index ->
                     scope.launch { pagerState.animateScrollToPage(index) }
                 },
-                buttons =
-                    items.map { item ->
-                        ButtonData(
-                            text = stringResource(item.title),
-                            icon = item.selectedIcon,
-                            hasNews = item.hasNews,
-                            badgeCount = item.badgeCount
-                        )
-                    },
-                barColor = MaterialTheme.colorScheme.primaryContainer,
-                circleColor = MaterialTheme.colorScheme.primaryContainer,
-                selectedColor = MaterialTheme.colorScheme.primary,
-                unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                items = items
             )
-
         },
         content = { padding ->
-            HorizontalPager(state = pagerState, modifier = Modifier.padding(padding)) { page ->
-                when (page) {
-                    0 -> CategoriesScreen(navController = navController)
-                    1 -> FavoritesScreen(navController = navController,
-                        onBrowseTips = { scope.launch { pagerState.animateScrollToPage(0) } })
+            HorizontalPager(
+                state = pagerState,
+                beyondViewportPageCount = 1,
+                modifier = Modifier.padding(padding)
+            ) { page ->
+                Box(modifier = Modifier.swissPagerPageTransition(pagerState, page, minAlpha = 0.65f)) {
+                    when (page) {
+                        0 -> CategoriesScreen(navController = navController)
+                        1 -> FavoritesScreen(
+                            navController = navController,
+                            onBrowseTips = { scope.launch { pagerState.animateScrollToPage(0) } }
+                        )
+                    }
                 }
             }
         }
     )
-}
-
-@Composable
-private fun Circle(
-    modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.onPrimary,
-    radius: Dp,
-    button: ButtonData,
-    iconColor: Color,
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(radius * 2)
-            .clip(CircleShape)
-            .background(color),
-    ) {
-        BadgedBox(
-            badge = {
-                if (button.badgeCount != null) {
-                    Badge(containerColor = MaterialTheme.colorScheme.error) {
-                        Text(text = button.badgeCount.toString())
-                    }
-                } else if (button.hasNews) {
-                    Badge(containerColor = MaterialTheme.colorScheme.error)
-                }
-            }
-        ) {
-            AnimatedContent(
-                targetState = button.icon,
-                label = "Bottom bar circle icon",
-            ) { targetIcon -> Icon(targetIcon, button.text, tint = iconColor) }
-        }
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -238,258 +201,162 @@ fun HomeTopBar(
     scrollBehavior: TopAppBarScrollBehavior,
     navController: NavController? = null
 ) {
-    CenterAlignedTopAppBar(
-        title = {
-            if (selectedItemIndex == 0) Text(stringResource(R.string.categories))
-            else Text(stringResource(R.string.favorites))
-        },
-        modifier = modifier,
-        navigationIcon = {},
-        actions = {
-            Menu(
-                onNavigateToSubscription = navController?.let {
-                    { it.navigate(com.soccertips.predictx.navigation.Routes.Subscription.route) }
-                }
-            )
-        },
-        scrollBehavior = scrollBehavior,
-    )
-}
+    val sectionLabel = if (selectedItemIndex == 0) {
+        stringResource(R.string.categories).uppercase()
+    } else {
+        stringResource(R.string.saved).uppercase()
+    }
 
-data class ButtonData(
-    val text: String,
-    val icon: ImageVector,
-    val hasNews: Boolean = false,
-    val badgeCount: Int? = null
-)
+    Column(modifier = modifier.background(ObsidianVoid)) {
+        TopAppBar(
+            title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.launcher),
+                        contentDescription = stringResource(R.string.app_logo),
+                        modifier = Modifier
+                            .size(26.dp)
+                            .border(1.dp, ObsidianHairline)
+                    )
+                    Text(
+                        text = stringResource(R.string.app_name).uppercase(),
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            letterSpacing = 2.5.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = SwissWhite
+                    )
+                    Text(
+                        text = "/",
+                        style = FultraMonoLabel,
+                        color = ObsidianHairline
+                    )
+                    Text(
+                        text = sectionLabel,
+                        style = FultraMonoLabel,
+                        color = SwissMuted
+                    )
+                }
+            },
+            actions = {
+                Menu(
+                    onNavigateToSubscription = navController?.let {
+                        { it.navigate(Routes.Subscription.route) }
+                    }
+                )
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = ObsidianVoid,
+                scrolledContainerColor = ObsidianVoid,
+                titleContentColor = SwissWhite,
+                actionIconContentColor = SwissWhite
+            ),
+            scrollBehavior = scrollBehavior
+        )
+        HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
+    }
+}
 
 @Composable
-fun AnimatedNavigationBar(
+private fun SwissBottomNavBar(
     modifier: Modifier = Modifier,
-    selectedItem: Int,
+    pagerState: androidx.compose.foundation.pager.PagerState,
     onItemSelected: (Int) -> Unit,
-    buttons: List<ButtonData>,
-    barColor: Color,
-    circleColor: Color,
-    selectedColor: Color,
-    unselectedColor: Color,
+    items: List<BottomNavScreens>
 ) {
-    val circleRadius = 26.dp
-
-    var barSize by remember { mutableStateOf(IntSize(0, 0)) }
-    // first item's center offset for Arrangement.SpaceAround
-    val offsetStep = remember(barSize) { barSize.width.toFloat() / (buttons.size * 2) }
-    val offset = remember(selectedItem, offsetStep) { offsetStep + selectedItem * 2 * offsetStep }
-    val circleRadiusPx = LocalDensity.current.run { circleRadius.toPx().toInt() }
-    val offsetTransition = updateTransition(offset, "offset transition")
-    val animation = spring<Float>(dampingRatio = 0.5f, stiffness = Spring.StiffnessVeryLow)
-    val cutoutOffset by
-    offsetTransition.animateFloat(
-        transitionSpec = {
-            if (this.initialState == 0f) {
-                snap()
-            } else {
-                animation
-            }
-        },
-        label = "cutout offset"
-    ) { it }
-    val circleOffset by
-    offsetTransition.animateIntOffset(
-        transitionSpec = {
-            if (this.initialState == 0f) {
-                snap()
-            } else {
-                spring(animation.dampingRatio, animation.stiffness)
-            }
-        },
-        label = "circle offset"
-    ) { IntOffset(it.toInt() - circleRadiusPx, -circleRadiusPx) }
-    val barShape =
-        remember(cutoutOffset) {
-            BarShape(
-                offset = cutoutOffset,
-                circleRadius = circleRadius,
-                cornerRadius = 25.dp,
-            )
-        }
-
-    Box(modifier = modifier
-        .graphicsLayer { clip = false }) {
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Column(modifier = modifier) {
+        // Continuous finger-tracked 2dp Volt Lime top indicator rail
+        SwissPagerIndicatorRail(
+            pagerState = pagerState,
+            pageCount = items.size,
+            height = 2.dp,
+            trackColor = ObsidianHairline,
+            indicatorColor = VoltLime
+        )
         Row(
-            modifier =
-                Modifier
-                    .onPlaced { barSize = it.size }
-                    .fillMaxWidth()
-                    .drawBehind {
-                        // Draw the bar shape directly behind the row
-                        val outline = barShape.createOutline(size, layoutDirection, this)
-                        if (outline is Outline.Generic) {
-                            drawPath(path = outline.path, color = barColor)
-                        }
-                    },
-            horizontalArrangement = Arrangement.SpaceAround,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(60.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            buttons.forEachIndexed { index, button ->
-                val isSelected = index == selectedItem
-                NavigationBarItem(
-                    selected = isSelected,
-                    onClick = { onItemSelected(index) },
-                    icon = {
-                        val iconAlpha by
-                        animateFloatAsState(
-                            targetValue = if (isSelected) 0f else 1f,
-                            label = "Navbar item icon"
-                        )
-                        // Only show badge when not selected (floating circle will show it when
-                        // selected)
-                        if (!isSelected) {
-                            BadgedBox(
-                                badge = {
-                                    if (button.badgeCount != null) {
-                                        Badge(
-                                            containerColor =
-                                                MaterialTheme.colorScheme.primary
-                                        ) { Text(text = button.badgeCount.toString()) }
-                                    } else if (button.hasNews) {
-                                        Badge(
-                                            containerColor =
-                                                MaterialTheme.colorScheme.primary
-                                        )
-                                    }
+            items.forEachIndexed { index, item ->
+                val pageOffset = kotlin.math.abs(
+                    (pagerState.currentPage - index) + pagerState.currentPageOffsetFraction
+                ).coerceIn(0f, 1f)
+                val activeFraction = 1f - pageOffset
+                val isSelected = pagerState.currentPage == index
+                val contentColor = androidx.compose.ui.graphics.lerp(SwissSubtle, VoltLime, activeFraction)
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(color = VoltLime.copy(alpha = 0.15f)),
+                            onClick = {
+                                if (!isSelected) {
+                                    haptics.performHapticFeedback(
+                                        androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove
+                                    )
                                 }
+                                onItemSelected(index)
+                            }
+                        )
+                ) {
+                    Row(
+                        modifier = Modifier.align(Alignment.Center),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
+                            contentDescription = stringResource(item.title),
+                            tint = contentColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = stringResource(item.title).uppercase(),
+                            style = FultraMonoLabel.copy(
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            ),
+                            color = contentColor
+                        )
+                        val count = item.badgeCount
+                        if (count != null && count > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .background(if (isSelected) VoltLime else ObsidianVoid)
+                                    .border(
+                                        1.dp,
+                                        if (isSelected) VoltLime else ObsidianHairline
+                                    )
+                                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = button.icon,
-                                    contentDescription = button.text,
-                                    modifier = Modifier.alpha(iconAlpha)
+                                Text(
+                                    text = count.toString().padStart(2, '0'),
+                                    style = FultraMonoLabel.copy(fontSize = 10.sp),
+                                    color = if (isSelected) OnVoltLime else SwissMuted
                                 )
                             }
-                        } else {
-                            Icon(
-                                imageVector = button.icon,
-                                contentDescription = button.text,
-                                modifier = Modifier.alpha(iconAlpha)
-                            )
                         }
-                    },
-                    label = { Text(button.text) },
-                    colors =
-                        NavigationBarItemDefaults.colors(
-                            selectedIconColor = selectedColor,
-                            selectedTextColor = selectedColor,
-                            unselectedIconColor = unselectedColor,
-                            unselectedTextColor = unselectedColor,
-                            indicatorColor = Color.Transparent,
-                        )
-                )
-            }
-        }
-        // Circle on top, completely independent of the row
-        Circle(
-            modifier = Modifier
-                .offset { circleOffset }
-                .zIndex(2f),
-            color = circleColor,
-            radius = circleRadius,
-            button = buttons[selectedItem],
-            iconColor = selectedColor,
-        )
-    }
-}
-
-private class BarShape(
-    private val offset: Float,
-    private val circleRadius: Dp,
-    private val cornerRadius: Dp,
-    private val circleGap: Dp = 5.dp,
-) : Shape {
-
-    override fun createOutline(
-        size: androidx.compose.ui.geometry.Size,
-        layoutDirection: LayoutDirection,
-        density: Density
-    ): Outline {
-        return Outline.Generic(getPath(size, density))
-    }
-
-    private fun getPath(size: androidx.compose.ui.geometry.Size, density: Density): Path {
-        val cutoutCenterX = offset
-        val cutoutRadius = density.run { (circleRadius + circleGap).toPx() }
-        val cornerRadiusPx = density.run { cornerRadius.toPx() }
-        val cornerDiameter = cornerRadiusPx * 2
-        return Path().apply {
-            val cutoutEdgeOffset = cutoutRadius * 1.5f
-            val cutoutLeftX = cutoutCenterX - cutoutEdgeOffset
-            val cutoutRightX = cutoutCenterX + cutoutEdgeOffset
-
-            // bottom left
-            moveTo(x = 0F, y = size.height)
-            // top left
-            if (cutoutLeftX > 0) {
-                val realLeftCornerDiameter =
-                    if (cutoutLeftX >= cornerRadiusPx) {
-                        // there is a space between rounded corner and cutout
-                        cornerDiameter
-                    } else {
-                        // rounded corner and cutout overlap
-                        cutoutLeftX * 2
                     }
-                arcTo(
-                    rect =
-                        androidx.compose.ui.geometry.Rect(
-                            left = 0f,
-                            top = 0f,
-                            right = realLeftCornerDiameter,
-                            bottom = realLeftCornerDiameter
-                        ),
-                    startAngleDegrees = 180.0f,
-                    sweepAngleDegrees = 90.0f,
-                    forceMoveTo = false
-                )
+                }
+
+                if (index < items.lastIndex) {
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .fillMaxHeight()
+                            .background(ObsidianHairline)
+                    )
+                }
             }
-            lineTo(cutoutLeftX, 0f)
-            // cutout
-            cubicTo(
-                x1 = cutoutCenterX - cutoutRadius,
-                y1 = 0f,
-                x2 = cutoutCenterX - cutoutRadius,
-                y2 = cutoutRadius,
-                x3 = cutoutCenterX,
-                y3 = cutoutRadius,
-            )
-            cubicTo(
-                x1 = cutoutCenterX + cutoutRadius,
-                y1 = cutoutRadius,
-                x2 = cutoutCenterX + cutoutRadius,
-                y2 = 0f,
-                x3 = cutoutRightX,
-                y3 = 0f,
-            )
-            // top right
-            if (cutoutRightX < size.width) {
-                val realRightCornerDiameter =
-                    if (cutoutRightX <= size.width - cornerRadiusPx) {
-                        cornerDiameter
-                    } else {
-                        (size.width - cutoutRightX) * 2
-                    }
-                arcTo(
-                    rect =
-                        androidx.compose.ui.geometry.Rect(
-                            left = size.width - realRightCornerDiameter,
-                            top = 0f,
-                            right = size.width,
-                            bottom = realRightCornerDiameter
-                        ),
-                    startAngleDegrees = -90.0f,
-                    sweepAngleDegrees = 90.0f,
-                    forceMoveTo = false
-                )
-            }
-            // bottom right
-            lineTo(x = size.width, y = size.height)
-            close()
         }
     }
 }

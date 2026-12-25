@@ -152,7 +152,9 @@ fun UpdateProgressIndicator(isDownloading: Boolean, modifier: Modifier = Modifie
     if (isDownloading) {
         Card(
             modifier = modifier.fillMaxWidth(),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            shape = MaterialTheme.shapes.small,
+            border = com.soccertips.predictx.ui.theme.LocalCardBorder.current
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),

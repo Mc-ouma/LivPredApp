@@ -1,21 +1,24 @@
 package com.soccertips.predictx
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,9 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -36,111 +38,138 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.soccertips.predictx.navigation.Routes
+import com.soccertips.predictx.ui.theme.FultraMonoLabel
+import com.soccertips.predictx.ui.theme.ObsidianHairline
+import com.soccertips.predictx.ui.theme.ObsidianSurface
+import com.soccertips.predictx.ui.theme.ObsidianVoid
+import com.soccertips.predictx.ui.theme.SwissMuted
+import com.soccertips.predictx.ui.theme.SwissWhite
+import com.soccertips.predictx.ui.theme.VoltLime
 import kotlinx.coroutines.delay
 
 @Composable
 fun SplashScreen(
-        navController: NavController,
-        initialFixtureId: String?,
-        onSplashCompleted: () -> Unit
+    navController: NavController,
+    initialFixtureId: String?,
+    onSplashCompleted: () -> Unit
 ) {
-    // Animation state management - simplified to reduce state changes
     var animationState by remember { mutableStateOf(SplashAnimationState.Initial) }
-    val density = LocalDensity.current
-
-    // Simplified theming
-    val isDarkTheme = isSystemInDarkTheme()
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val backgroundColor =
-            if (isDarkTheme) {
-                MaterialTheme.colorScheme.surface
-            } else {
-                MaterialTheme.colorScheme.background
-            }
+    val progress by animateFloatAsState(
+        targetValue = when (animationState) {
+            SplashAnimationState.Initial -> 0.15f
+            SplashAnimationState.ShowTagline -> 0.65f
+            SplashAnimationState.ShowLoading -> 1f
+        },
+        animationSpec = tween(durationMillis = 380, easing = LinearEasing),
+        label = "splashProgress"
+    )
 
     val context = LocalContext.current
 
     Box(
-            modifier =
-                    Modifier.fillMaxSize().background(backgroundColor).semantics {
-                        contentDescription = context.getString(R.string.splash_screen)
-                    },
-            contentAlignment = Alignment.Center
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ObsidianVoid)
+            .semantics {
+                contentDescription = context.getString(R.string.splash_screen)
+            },
+        contentAlignment = Alignment.Center
     ) {
+        // Subtle flat Swiss architectural grid lines
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val stroke = 1.dp.toPx()
+            val gridColor = ObsidianHairline.copy(alpha = 0.45f)
+            val thirdW = size.width / 3f
+            val thirdH = size.height / 3f
+            drawLine(gridColor, Offset(thirdW, 0f), Offset(thirdW, size.height), stroke)
+            drawLine(gridColor, Offset(thirdW * 2f, 0f), Offset(thirdW * 2f, size.height), stroke)
+            drawLine(gridColor, Offset(0f, thirdH), Offset(size.width, thirdH), stroke)
+            drawLine(gridColor, Offset(0f, thirdH * 2f), Offset(size.width, thirdH * 2f), stroke)
+        }
+
         Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier.padding(16.dp)
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(24.dp)
         ) {
-            // Show logo immediately without animation delay
-            Image(
+            Box(
+                modifier = Modifier
+                    .size(96.dp)
+                    .background(ObsidianSurface)
+                    .border(1.dp, ObsidianHairline),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
                     painter = painterResource(id = R.drawable.launcher),
                     contentDescription = context.getString(R.string.app_logo),
-                    modifier = Modifier.size(180.dp).scale(0.95f)
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Tagline with slide-in animation - only appears when needed
-            AnimatedVisibility(
-                    visible = animationState >= SplashAnimationState.ShowTagline,
-                    enter =
-                            fadeIn(tween(300)) +
-                                    slideInVertically(
-                                            initialOffsetY = {
-                                                with(density) { 20.dp.roundToPx() }
-                                            },
-                                            animationSpec = tween(300)
-                                    )
-            ) {
-                Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center
+                    modifier = Modifier.size(88.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-            // Loading indicator with fade-in
+            Text(
+                text = stringResource(R.string.app_name).uppercase(),
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    letterSpacing = 6.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = SwissWhite,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             AnimatedVisibility(
-                    visible = animationState >= SplashAnimationState.ShowLoading,
-                    enter = fadeIn(tween(200))
+                visible = animationState >= SplashAnimationState.ShowTagline,
+                enter = fadeIn(tween(240))
             ) {
-                CircularProgressIndicator(
-                        color = primaryColor,
-                        modifier = Modifier.size(32.dp),
-                        strokeWidth = 2.dp
+                Text(
+                    text = stringResource(R.string.brand_tagline),
+                    style = FultraMonoLabel.copy(letterSpacing = 2.sp),
+                    color = SwissMuted,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            Spacer(modifier = Modifier.height(36.dp))
+
+            // Strictly flat 2dp linear telemetry bar
+            Box(
+                modifier = Modifier
+                    .width(128.dp)
+                    .height(2.dp)
+                    .background(ObsidianHairline)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress)
+                        .height(2.dp)
+                        .background(VoltLime)
                 )
             }
         }
     }
 
-    // Optimized animation sequence with shorter timing
     LaunchedEffect(Unit) {
-        // Show tagline after a short delay
-        delay(400)
+        delay(280)
         animationState = SplashAnimationState.ShowTagline
 
-        // Show loading indicator
-        delay(200)
+        delay(220)
         animationState = SplashAnimationState.ShowLoading
 
-        // Total splash screen time reduced to 1200ms (was 2400ms)
-        delay(600)
+        delay(450)
         onSplashCompleted()
 
-        // Navigate to next screen
         val destination =
-                if (!initialFixtureId.isNullOrEmpty()) {
-                    Routes.FixtureDetails.createRoute(initialFixtureId)
-                } else {
-                    Routes.Home.route
-                }
+            if (!initialFixtureId.isNullOrEmpty()) {
+                Routes.FixtureDetails.createRoute(initialFixtureId)
+            } else {
+                Routes.Home.route
+            }
 
         navController.navigate(destination) { popUpTo(Routes.Splash.route) { inclusive = true } }
     }

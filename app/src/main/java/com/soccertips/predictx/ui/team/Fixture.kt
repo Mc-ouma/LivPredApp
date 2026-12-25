@@ -72,10 +72,11 @@ fun NextFixtureCard(
     Card(
         colors = cardColors,
         elevation = cardElevation,
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp)
+            .padding(vertical = 6.dp)
             .clickable {
                 navController.navigate(
                     Routes.FixtureDetails.createRoute(fixture.fixture.id.toString())

@@ -61,8 +61,8 @@ class FirebaseMessagingService : FirebaseMessagingService() {
             when (notificationType) {
                 "all_matches_won" -> {
                     handleBettingSuccessNotification(
-                        remoteMessage.data["title"] ?: "🎉 Perfect Betting Day!",
-                        remoteMessage.data["body"] ?: "All matches won today!",
+                        remoteMessage.data["title"] ?: getString(R.string.perfect_betting_day_fallback),
+                        remoteMessage.data["body"] ?: getString(R.string.match_update_fallback),
                         remoteMessage.data
                     )
                 }
@@ -255,7 +255,7 @@ class FirebaseMessagingService : FirebaseMessagingService() {
 
         val notificationBuilder =
             NotificationCompat.Builder(this, NotificationHelper.BETTING_SUCCESS_CHANNEL_ID)
-                .setSmallIcon(R.drawable.launcher)
+                .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(bigTextStyle)
@@ -326,7 +326,7 @@ class FirebaseMessagingService : FirebaseMessagingService() {
         val defaultSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         val notificationBuilder =
             NotificationCompat.Builder(this, NotificationHelper.FCM_DEFAULT_CHANNEL_ID)
-                .setSmallIcon(R.drawable.launcher)
+                .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setAutoCancel(true)

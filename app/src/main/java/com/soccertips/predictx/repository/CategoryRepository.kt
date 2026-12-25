@@ -177,9 +177,9 @@ class CategoryRepository @Inject constructor(
         val cached = getCachedCategories()
         if (cached.isNotEmpty()) return cached
         return listOf(
-            Category(url = "today.php", name = "Today Tips", iconResId = com.soccertips.predictx.R.drawable.ic_trending_up_24, colorHex = "#4CAF50", id = "seed_today"),
-            Category(url = "sure2.php", name = "Sure 2 Odds", iconResId = com.soccertips.predictx.R.drawable.ic_filter_2_24, colorHex = "#2196F3", id = "seed_sure2"),
-            Category(url = "daily_bonus.php", name = "Daily Bonus", iconResId = com.soccertips.predictx.R.drawable.ic_star_24, colorHex = "#FF9800", id = "seed_bonus")
+            Category(url = "today.php", name = "Today's Slate", iconResId = com.soccertips.predictx.R.drawable.ic_trending_up_24, colorHex = "#C8FF00", id = "seed_today"),
+            Category(url = "sure2.php", name = "High-Confidence Index", iconResId = com.soccertips.predictx.R.drawable.ic_filter_2_24, colorHex = "#C8FF00", id = "seed_sure2"),
+            Category(url = "daily_bonus.php", name = "Featured Matches", iconResId = com.soccertips.predictx.R.drawable.ic_star_24, colorHex = "#C8FF00", id = "seed_bonus")
         )
     }
 }

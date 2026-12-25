@@ -159,22 +159,22 @@ private fun NativeAdContent(
     val cardColors = LocalCardColors.current
     val cardElevation = LocalCardElevation.current
 
-    // Get Material theme colors to pass to Android Views
     val primaryContainerColor =
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f).toArgb()
-    val onSurfaceColor = MaterialTheme.colorScheme.onSurface.toArgb()
-    val onSurfaceVariantColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f).toArgb()
-    val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
+        com.soccertips.predictx.ui.theme.ObsidianSurfaceHigh.toArgb()
+    val onSurfaceColor = com.soccertips.predictx.ui.theme.SwissWhite.toArgb()
+    val onSurfaceVariantColor = com.soccertips.predictx.ui.theme.SwissMuted.toArgb()
+    val primaryColor = com.soccertips.predictx.ui.theme.VoltLime.toArgb()
     val secondaryContainerColor =
-        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f).toArgb()
+        com.soccertips.predictx.ui.theme.ObsidianSurfaceHigh.toArgb()
 
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 5.dp),
         colors = cardColors,
         elevation = cardElevation,
-        shape = MaterialTheme.shapes.medium
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current
     ) {
         // We need AndroidView to wrap content in NativeAdView for proper ad tracking
         AndroidView(
@@ -280,11 +280,11 @@ private fun createItemCardStyleNativeAd(
     headerLayout.addView(advertiserView)
     nativeAd.advertiser?.let { nativeAdView.advertiserView = advertiserView }
 
-    // "Ad" badge (positioned like date in MatchHeader)
     val adBadge = TextView(context).apply {
-        text = context.getString(R.string.ad_badge)
+        text = context.getString(R.string.ad_badge).uppercase()
         textSize = 10f
-        setTextColor(Color.WHITE)
+        setTextColor("#0A0B0D".toColorInt())
+        setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
         setPadding(6.dp(), 2.dp(), 6.dp(), 2.dp())
         setBackgroundColor(primaryColor)
         layoutParams = LinearLayout.LayoutParams(

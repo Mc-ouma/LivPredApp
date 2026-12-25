@@ -144,10 +144,10 @@ fun Feedback(onDismiss: () -> Unit) {
                                         Intent(Intent.ACTION_SEND).apply {
                                                 data = "mailto:ouma.monicasales@gmail.com".toUri()
                                                 putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
-                                                putExtra(Intent.EXTRA_SUBJECT, "PredictX Feedback")
+                                                putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.feedback_subject))
                                                 putExtra(
                                                         Intent.EXTRA_TEXT,
-                                                        "$message\n\nSent from PredictX App\nVersion: $appVersion"
+                                                        "$message\n\n${context.getString(R.string.feedback_footer)}\nVersion: $appVersion"
                                                 )
                                         }
 

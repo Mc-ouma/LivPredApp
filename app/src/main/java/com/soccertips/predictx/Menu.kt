@@ -2,14 +2,14 @@ package com.soccertips.predictx
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.Share
@@ -32,201 +32,197 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import com.soccertips.predictx.ui.theme.FultraMonoLabel
+import com.soccertips.predictx.ui.theme.ObsidianHairline
+import com.soccertips.predictx.ui.theme.ObsidianSurface
+import com.soccertips.predictx.ui.theme.SwissMuted
+import com.soccertips.predictx.ui.theme.SwissWhite
+import com.soccertips.predictx.ui.theme.VoltLime
 import timber.log.Timber
 
 @Composable
 fun Menu(onNavigateToSubscription: (() -> Unit)? = null) {
-        var expanded by remember { mutableStateOf(false) }
-        var showFeedback by remember { mutableStateOf(false) }
-        var showAboutUs by remember { mutableStateOf(false) }
-        var showLanguagePicker by remember { mutableStateOf(false) }
-        val context = LocalContext.current
+    var expanded by remember { mutableStateOf(false) }
+    var showFeedback by remember { mutableStateOf(false) }
+    var showAboutUs by remember { mutableStateOf(false) }
+    var showLanguagePicker by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val shareMessage = stringResource(R.string.share_fultra_message)
 
-        Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
-                IconButton(onClick = { expanded = true }) {
+    Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                Icons.Default.MoreVert,
+                contentDescription = stringResource(R.string.more_options),
+                tint = SwissWhite
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            shape = MaterialTheme.shapes.small,
+            containerColor = ObsidianSurface,
+            border = BorderStroke(1.dp, ObsidianHairline),
+            shadowElevation = 0.dp,
+            tonalElevation = 0.dp,
+            onDismissRequest = { expanded = false }
+        ) {
+            Text(
+                text = stringResource(R.string.menu_preferences).uppercase(),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                style = FultraMonoLabel,
+                color = SwissMuted
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.language), color = SwissWhite) },
+                onClick = {
+                    showLanguagePicker = true
+                    expanded = false
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Outlined.Language,
+                        contentDescription = null,
+                        tint = VoltLime
+                    )
+                },
+            )
+            if (onNavigateToSubscription != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.remove_ads), color = SwissWhite) },
+                    onClick = {
+                        expanded = false
+                        onNavigateToSubscription()
+                    },
+                    leadingIcon = {
                         Icon(
-                                Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.more_options),
-                                tint = MaterialTheme.colorScheme.primary
+                            Icons.Outlined.Star,
+                            contentDescription = null,
+                            tint = VoltLime
                         )
+                    }
+                )
+            }
+            HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
+            Text(
+                text = stringResource(R.string.menu_support).uppercase(),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                style = FultraMonoLabel,
+                color = SwissMuted
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.send_feedback), color = SwissWhite) },
+                onClick = {
+                    expanded = false
+                    showFeedback = true
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Outlined.Email,
+                        contentDescription = null,
+                        tint = SwissMuted
+                    )
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.share), color = SwissWhite) },
+                onClick = {
+                    expanded = false
+                    launchShare(context, shareMessage)
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Outlined.Share,
+                        contentDescription = null,
+                        tint = SwissMuted
+                    )
                 }
-                DropdownMenu(
-                        expanded = expanded,
-                        shape = MaterialTheme.shapes.small,
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        onDismissRequest = { expanded = false }
-                ) {
-                        Text(stringResource(R.string.menu_preferences), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelSmall)
-                        DropdownMenuItem(
-                                text = { Text(stringResource(R.string.language)) },
-                                onClick = {
-                                        showLanguagePicker = true
-                                        expanded = false
-                                },
-                                leadingIcon = {
-                                        Icon(
-                                                Icons.Outlined.Language,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary
-                                        )
-                                },
-                        )
-                        if (onNavigateToSubscription != null) {
-                                DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.remove_ads)) },
-                                        onClick = {
-                                                expanded = false
-                                                onNavigateToSubscription()
-                                        },
-                                        leadingIcon = {
-                                                Icon(
-                                                        Icons.Outlined.Star,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.primary
-                                                )
-                                        }
-                                )
-                        }
-                        HorizontalDivider()
-                        Text(stringResource(R.string.menu_support), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelSmall)
-                        DropdownMenuItem(
-                                text = { Text(stringResource(R.string.send_feedback)) },
-                                onClick = { expanded = false; showFeedback = true },
-                                leadingIcon = {
-                                        Icon(
-                                                Icons.Outlined.Email,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary
-                                        )
-                                },
-                        )
-                        DropdownMenuItem(
-                                text = { Text(stringResource(R.string.telegram)) },
-                                onClick = {
-                                        val intent =
-                                                Intent(Intent.ACTION_VIEW).apply {
-                                                        data =
-                                                                "https://t.me/+SlbFLBrgmVJiMQiG".toUri()
-                                                }
-                                        context.startActivitySafely(intent)
-                                        expanded = false
-                                },
-                                leadingIcon = {
-                                        Icon(
-                                                Icons.Outlined.Groups,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary
-                                        )
-                                }
-                        )
-                        DropdownMenuItem(
-                                text = { Text(stringResource(R.string.share)) },
-                                onClick = {
-                                        expanded = false
-                                        launchShare(
-                                                context,
-                                                "Check out AI ScoreCast, the best football prediction app. "
-                                        )
-                                },
-                                leadingIcon = {
-                                        Icon(
-                                                Icons.Outlined.Share,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary
-                                        )
-                                }
-                        )
-                        DropdownMenuItem(
-                                text = { Text(stringResource(R.string.privacy_policy)) },
-                                onClick = {
-                                        openPrivacyPolicy(context)
-                                        expanded = false
-                                },
-                                leadingIcon = {
-                                        Icon(
-                                                Icons.Outlined.Policy,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary
-                                        )
-                                }
-                        )
-                        DropdownMenuItem(
-                                text = { Text(stringResource(R.string.about_us)) },
-                                onClick = { expanded = false; showAboutUs = true },
-                                leadingIcon = {
-                                        Icon(
-                                                Icons.Outlined.Groups,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary
-                                        )
-                                },
-                        )
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.privacy_policy), color = SwissWhite) },
+                onClick = {
+                    openPrivacyPolicy(context)
+                    expanded = false
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Outlined.Policy,
+                        contentDescription = null,
+                        tint = SwissMuted
+                    )
                 }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.about_us), color = SwissWhite) },
+                onClick = {
+                    expanded = false
+                    showAboutUs = true
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = SwissMuted
+                    )
+                },
+            )
         }
+    }
 
-        if (showFeedback) {
-                Feedback(onDismiss = { showFeedback = false })
-        }
+    if (showFeedback) {
+        Feedback(onDismiss = { showFeedback = false })
+    }
 
-        if (showAboutUs) {
-                AboutUs(onDismiss = { showAboutUs = false })
-        }
+    if (showAboutUs) {
+        AboutUs(onDismiss = { showAboutUs = false })
+    }
 
-        if (showLanguagePicker) {
-                LanguagePickerDialog(onDismiss = { showLanguagePicker = false })
-        }
-
+    if (showLanguagePicker) {
+        LanguagePickerDialog(onDismiss = { showLanguagePicker = false })
+    }
 }
 
 private fun launchShare(context: Context, text: String) {
-        val sendIntent = Intent().apply {
-                action = Intent.ACTION_SEND
-                putExtra(
-                        Intent.EXTRA_TEXT,
-                        text + "https://play.google.com/store/apps/details?id=com.soccertips.predictx"
-                )
-                type = "text/plain"
-        }
-        val shareIntent = Intent.createChooser(sendIntent, null)
-        context.startActivitySafely(shareIntent)
+    val sendIntent = Intent().apply {
+        action = Intent.ACTION_SEND
+        putExtra(
+            Intent.EXTRA_TEXT,
+            text + "https://play.google.com/store/apps/details?id=${context.packageName}"
+        )
+        type = "text/plain"
+    }
+    val shareIntent = Intent.createChooser(sendIntent, null)
+    context.startActivitySafely(shareIntent)
 }
 
-/**
- * Safely starts an activity, catching common exceptions that may occur when starting intents.
- * Uses a chooser for VIEW intents to avoid issues with apps that have non-exported activities.
- */
 internal fun Context.startActivitySafely(intent: Intent): Boolean {
-        return try {
-                // For VIEW intents, use a chooser to let the user select the app
-                // This avoids SecurityException when an app intercepts URLs but doesn't export its activity
-                val launchIntent = if (intent.action == Intent.ACTION_VIEW && intent.data != null) {
-                        Intent.createChooser(intent, null)
-                } else {
-                        intent
-                }
-                startActivity(launchIntent)
-                true
-        } catch (e: android.content.ActivityNotFoundException) {
-                Timber.tag("Menu").e(e, "No activity found to handle intent: $intent")
-                false
-        } catch (e: SecurityException) {
-                Timber.tag("Menu").e(e, "Security exception when starting intent: $intent")
-                // Fallback: try with chooser if we haven't already
-                try {
-                        startActivity(Intent.createChooser(intent, null))
-                        true
-                } catch (e2: Exception) {
-                        Timber.tag("Menu").e(e2, "Fallback also failed for intent: $intent")
-                        false
-                }
+    return try {
+        val launchIntent = if (intent.action == Intent.ACTION_VIEW && intent.data != null) {
+            Intent.createChooser(intent, null)
+        } else {
+            intent
         }
+        startActivity(launchIntent)
+        true
+    } catch (e: android.content.ActivityNotFoundException) {
+        Timber.tag("Menu").e(e, "No activity found to handle intent: $intent")
+        false
+    } catch (e: SecurityException) {
+        Timber.tag("Menu").e(e, "Security exception when starting intent: $intent")
+        try {
+            startActivity(Intent.createChooser(intent, null))
+            true
+        } catch (e2: Exception) {
+            Timber.tag("Menu").e(e2, "Fallback also failed for intent: $intent")
+            false
+        }
+    }
 }
 
 fun openPrivacyPolicy(context: Context) {
-        val intent =
-                Intent(Intent.ACTION_VIEW).apply {
-                        data =
-                                "https://predictd.blogspot.com/2025/04/data-custom-classbody-data-custom.html".toUri()
-                }
-        context.startActivitySafely(intent)
+    val intent =
+        Intent(Intent.ACTION_VIEW).apply {
+            data =
+                "https://predictd.blogspot.com/2025/04/data-custom-classbody-data-custom.html".toUri()
+        }
+    context.startActivitySafely(intent)
 }

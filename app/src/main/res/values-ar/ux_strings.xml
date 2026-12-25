@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_status_finished">انتهت المباراة</string>
+    <string name="match_status_after_extra_time">بعد الوقت الإضافي</string>
+    <string name="match_status_penalties">بعد ركلات الترجيح</string>
+    <string name="match_status_half_time">استراحة الشوطين</string>
+    <string name="match_status_live">مباشر</string>
+    <string name="match_status_postponed">مؤجلة</string>
+    <string name="match_status_cancelled">ملغاة</string>
+    <string name="match_status_upcoming">قادمة</string>
+    <string name="more_options">المزيد من الخيارات</string>
+    <string name="favorites_empty_hint">اضغط على القلب بجانب المباراة لحفظها هنا.</string>
+    <string name="browse_tips">تصفح المباريات</string>
+    <string name="menu_preferences">التفضيلات</string>
+    <string name="menu_support">المساعدة والمجتمع</string>
+    <string name="no_lineups_available_yet">التشكيلات غير متاحة بعد. تحقق مجددًا قرب بداية المباراة.</string>
+</resources>

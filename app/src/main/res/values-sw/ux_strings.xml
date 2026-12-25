@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_status_finished">Mechi imekwisha</string>
+    <string name="match_status_after_extra_time">Baada ya muda wa ziada</string>
+    <string name="match_status_penalties">Baada ya penalti</string>
+    <string name="match_status_half_time">Mapumziko</string>
+    <string name="match_status_live">Moja kwa moja</string>
+    <string name="match_status_postponed">Imeahirishwa</string>
+    <string name="match_status_cancelled">Imefutwa</string>
+    <string name="match_status_upcoming">Inayokuja</string>
+    <string name="more_options">Chaguo zaidi</string>
+    <string name="favorites_empty_hint">Gusa moyo kwenye mechi ili kuihifadhi hapa.</string>
+    <string name="browse_tips">Vinjari mechi</string>
+    <string name="menu_preferences">Mapendeleo</string>
+    <string name="menu_support">Msaada na jumuiya</string>
+    <string name="no_lineups_available_yet">Vikosi bado havipatikani. Angalia tena karibu na muda wa kuanza.</string>
+</resources>

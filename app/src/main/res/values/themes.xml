@@ -2,17 +2,17 @@
 <resources>
 
     <style name="Theme.PredictX" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <!-- Required for Compose + AppCompat compatibility -->
-        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <!-- Splash Theme with custom splash screen -->
+    <!-- Fultra Matte Obsidian Splash Theme -->
     <style name="Theme.PredictX.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="windowSplashScreenAnimationDuration">1000</item>
+        <item name="windowSplashScreenAnimationDuration">600</item>
         <item name="postSplashScreenTheme">@style/Theme.PredictX</item>
     </style>
-
 
 </resources>

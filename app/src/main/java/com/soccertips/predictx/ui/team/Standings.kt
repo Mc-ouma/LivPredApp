@@ -47,7 +47,7 @@ fun FixtureStandings(
         teamId1: Int,
         lazyListState: LazyListState,
 ) {
-    val groupedStandings = standings.groupBy { it.group }
+    val groupedStandings = standings.groupBy { it.group ?: "" }
 
     LazyColumn(
             state = lazyListState,
@@ -68,29 +68,37 @@ fun FixtureStandings(
 }
 
 @Composable
-fun ModernGroupCard(groupName: String, standings: List<TeamStanding>, highlightedTeamId: Int) {
+fun ModernGroupCard(groupName: String?, standings: List<TeamStanding>, highlightedTeamId: Int) {
     val cardColors = LocalCardColors.current
     val cardElevation = LocalCardElevation.current
 
-    Card(colors = cardColors, elevation = cardElevation, modifier = Modifier.fillMaxWidth()) {
+    Card(
+        colors = cardColors,
+        elevation = cardElevation,
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Column(modifier = Modifier.padding(16.dp)) {
             // Group Header
-            Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(bottom = 16.dp)
-            ) {
-                Icon(
-                        imageVector = Icons.Default.EmojiEvents,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                        text = groupName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                )
+            if (!groupName.isNullOrBlank()) {
+                Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(bottom = 16.dp)
+                ) {
+                    Icon(
+                            imageVector = Icons.Default.EmojiEvents,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                            text = groupName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             // Column Headers
@@ -240,7 +248,7 @@ fun ModernTeamRow(teamStanding: TeamStanding, isHighlighted: Boolean) {
         // Team Name and Description
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                    text = teamStanding.team.name,
+                    text = teamStanding.team.name ?: "",
                     style = MaterialTheme.typography.bodyMedium,
                     fontSize = 14.sp,
                     fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.SemiBold,
@@ -260,17 +268,17 @@ fun ModernTeamRow(teamStanding: TeamStanding, isHighlighted: Boolean) {
 
         // Statistics
         StatCell(teamStanding.all.played.toString(), 28.dp)
-        StatCell(teamStanding.all.win.toString(), 28.dp, Color(0xFF4CAF50))
-        StatCell(teamStanding.all.draw.toString(), 28.dp, Color(0xFFFF9800))
-        StatCell(teamStanding.all.lose.toString(), 28.dp, Color(0xFFF44336))
+        StatCell(teamStanding.all.win.toString(), 28.dp, com.soccertips.predictx.ui.theme.SwissWhite)
+        StatCell(teamStanding.all.draw.toString(), 28.dp, com.soccertips.predictx.ui.theme.SwissMuted)
+        StatCell(teamStanding.all.lose.toString(), 28.dp, com.soccertips.predictx.ui.theme.SwissMuted)
 
         // Goal Difference with indicator
         Box(modifier = Modifier.width(30.dp), contentAlignment = Alignment.Center) {
             val gdColor =
                     when {
-                        teamStanding.goalsDiff > 0 -> Color(0xFF4CAF50)
-                        teamStanding.goalsDiff < 0 -> Color(0xFFF44336)
-                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        teamStanding.goalsDiff > 0 -> com.soccertips.predictx.ui.theme.VoltLime
+                        teamStanding.goalsDiff < 0 -> com.soccertips.predictx.ui.theme.SignalNegative
+                        else -> com.soccertips.predictx.ui.theme.SwissMuted
                     }
 
             Text(

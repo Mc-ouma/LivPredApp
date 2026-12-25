@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 
 @RequiresApi(Build.VERSION_CODES.S)
@@ -40,6 +42,25 @@ constructor(
 
     private val _uiState = MutableStateFlow<UiState<List<FavoriteItem>>>(UiState.Loading)
     val uiState: StateFlow<UiState<List<FavoriteItem>>> = _uiState.asStateFlow()
+    private var favoritesJob: Job? = null
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing = _isRefreshing.asStateFlow()
+
+    fun refreshFavorites() {
+        if (_isRefreshing.value) return
+        _isRefreshing.value = true
+        viewModelScope.launch {
+            try {
+                _uiState.value = UiState.Success(favoriteItemDao.getAllFavorites().sortedBy { it.mDate })
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                showSnackbar(getApplication<Application>().getString(R.string.failed_to_fetch_games_please_try_again_later),
+                    getApplication<Application>().getString(R.string.retry), ::refreshFavorites)
+            } finally {
+                _isRefreshing.value = false
+            }
+        }
+    }
 
     val favoriteCount = favoriteItemDao.getFavoriteCount().distinctUntilChanged()
 
@@ -152,21 +173,22 @@ constructor(
 
     @RequiresApi(Build.VERSION_CODES.S)
     fun loadFavorites() {
-        viewModelScope.launch {
-            favoriteItemDao.getAllFavoritesFlow().distinctUntilChanged().collect { favoriteItems ->
-                val sortedItems =
-                        favoriteItems.sortedBy { item ->
-                            val date = item.mDate?.let { LocalDate.parse(it) } ?: LocalDate.MIN
-                            date
-                        }
-                _uiState.value = UiState.Success(sortedItems)
-
-                // Only schedule notifications once per app session
-                if (!notificationsScheduledThisSession) {
-                    Timber.d("Scheduling notifications for ${sortedItems.size} favorites")
-                    scheduleNotification(sortedItems)
-                    notificationsScheduledThisSession = true
+        if (favoritesJob?.isActive == true) return
+        favoritesJob = viewModelScope.launch {
+            try {
+                favoriteItemDao.getAllFavoritesFlow().distinctUntilChanged().collect { favoriteItems ->
+                    val sortedItems = favoriteItems.sortedBy { it.mDate }
+                    _uiState.value = UiState.Success(sortedItems)
+                    if (!notificationsScheduledThisSession) {
+                        scheduleNotification(sortedItems)
+                        notificationsScheduledThisSession = true
+                    }
                 }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                _uiState.value = UiState.Error(
+                    getApplication<Application>().getString(R.string.failed_to_fetch_games_please_try_again_later)
+                )
             }
         }
     }

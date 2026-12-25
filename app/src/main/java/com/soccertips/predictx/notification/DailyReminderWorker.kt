@@ -91,7 +91,7 @@ class DailyReminderWorker @AssistedInject constructor(
         }
 
         val notification = NotificationCompat.Builder(context, NotificationHelper.DAILY_REMINDER_CHANNEL_ID)
-            .setSmallIcon(R.drawable.launcher)
+            .setSmallIcon(R.drawable.ic_fultra_notification)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

@@ -1,21 +1,26 @@
 package com.soccertips.predictx.ui.fixturedetails.fixturedetailstab
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
@@ -30,19 +36,33 @@ import com.soccertips.predictx.R
 import com.soccertips.predictx.data.model.headtohead.FixtureDetails
 import com.soccertips.predictx.data.model.headtohead.TeamInfo
 import com.soccertips.predictx.navigation.Routes
-import com.soccertips.predictx.ui.theme.LocalCardColors
-import com.soccertips.predictx.ui.theme.LocalCardElevation
+import com.soccertips.predictx.ui.theme.FultraMonoLabel
+import com.soccertips.predictx.ui.theme.FultraMonoValue
+import com.soccertips.predictx.ui.theme.ObsidianHairline
+import com.soccertips.predictx.ui.theme.ObsidianSurface
+import com.soccertips.predictx.ui.theme.ObsidianSurfaceHigh
+import com.soccertips.predictx.ui.theme.ObsidianVoid
+import com.soccertips.predictx.ui.theme.SwissMuted
+import com.soccertips.predictx.ui.theme.SwissSubtle
+import com.soccertips.predictx.ui.theme.SwissWhite
+import com.soccertips.predictx.ui.theme.VoltLime
 
 @Composable
 fun FixtureHeadToHeadScreen(headToHead: List<FixtureDetails>, navController: NavController) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ObsidianVoid),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (headToHead.isEmpty()) {
             item {
-                Text(text = stringResource(R.string.no_head_to_head_data_available))
+                Text(
+                    text = stringResource(R.string.no_head_to_head_data_available),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SwissMuted
+                )
             }
         } else {
             items(headToHead) { fixture ->
@@ -54,95 +74,92 @@ fun FixtureHeadToHeadScreen(headToHead: List<FixtureDetails>, navController: Nav
 
 @Composable
 fun FixtureCard(fixture: FixtureDetails, navController: NavController) {
-    val cardColors = LocalCardColors.current
-    val cardElevation = LocalCardElevation.current
-
-    Card(
-            colors = cardColors,
-            elevation = cardElevation,
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                    .clickable {
-                        navController.navigate(
-                                Routes.FixtureDetails.createRoute(fixture.fixture.id.toString())
-                        )
-                    },
+    Surface(
+        color = ObsidianSurface,
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, ObsidianHairline),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                navController.navigate(
+                    Routes.FixtureDetails.createRoute(fixture.fixture.id.toString())
+                )
+            },
     ) {
         Column(
-                modifier = Modifier.padding(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Header with league info
-            androidx.compose.material3.Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
-                    shape = MaterialTheme.shapes.small
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(ObsidianSurfaceHigh)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
             ) {
-                Row(
-                        modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                ) {
-                    Image(
-                            painter = rememberAsyncImagePainter(model = fixture.league.logo),
-                            contentDescription = "League Logo",
-                            modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text(
-                            text = fixture.league.name,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+                Image(
+                    painter = rememberAsyncImagePainter(model = fixture.league.logo),
+                    contentDescription = stringResource(R.string.league_logo),
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Text(
+                    text = fixture.league.name.uppercase(),
+                    style = FultraMonoLabel,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = SwissMuted
+                )
             }
 
-            // Teams and scores
+            HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
+
             Row(
-                    modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 TeamSection(
-                        team = fixture.teams.home,
-                        isWinner = fixture.teams.home.winner == true,
-                        modifier = Modifier.weight(1f)
+                    team = fixture.teams.home,
+                    isWinner = fixture.teams.home.winner == true,
+                    modifier = Modifier.weight(1f)
                 )
 
-                // Scores (home vs away)
                 Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                                .padding(horizontal = 8.dp)
-                                .weight(0.7f)
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .padding(horizontal = 8.dp)
+                        .weight(0.75f)
                 ) {
-                    Text(
-                            text = "${fixture.goals.home} - ${fixture.goals.away}",
-                            style = MaterialTheme.typography.titleLarge,
+                    Box(
+                        modifier = Modifier
+                            .background(ObsidianVoid)
+                            .border(1.dp, ObsidianHairline)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "${fixture.goals.home} : ${fixture.goals.away}",
+                            style = FultraMonoValue,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = VoltLime,
                             textAlign = TextAlign.Center,
-                    )
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                            text = "FT",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                            fontWeight = FontWeight.Medium
+                        text = "FT",
+                        style = FultraMonoLabel,
+                        color = SwissSubtle
                     )
                 }
 
                 TeamSection(
-                        team = fixture.teams.away,
-                        isWinner = fixture.teams.away.winner == true,
-                        modifier = Modifier.weight(1f)
+                    team = fixture.teams.away,
+                    isWinner = fixture.teams.away.winner == true,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -151,28 +168,29 @@ fun FixtureCard(fixture: FixtureDetails, navController: NavController) {
 
 @Composable
 fun TeamSection(
-        team: TeamInfo,
-        isWinner: Boolean,
-        modifier: Modifier = Modifier,
+    team: TeamInfo,
+    isWinner: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier,
     ) {
         Image(
-                painter = rememberAsyncImagePainter(model = team.logo),
-                contentDescription = stringResource(R.string.team_logo_format, team.name),
-                modifier = Modifier.size(36.dp),
+            painter = rememberAsyncImagePainter(model = team.logo),
+            contentDescription = stringResource(R.string.team_logo_format, team.name),
+            modifier = Modifier.size(32.dp),
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-                text = team.name,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = if (isWinner) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
+            text = team.name,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = if (isWinner) FontWeight.Bold else FontWeight.Medium,
+            color = if (isWinner) VoltLime else SwissWhite,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_status_finished">Finalizado</string>
+    <string name="match_status_after_extra_time">Tras la prórroga</string>
+    <string name="match_status_penalties">Tras los penaltis</string>
+    <string name="match_status_half_time">Descanso</string>
+    <string name="match_status_live">En directo</string>
+    <string name="match_status_postponed">Aplazado</string>
+    <string name="match_status_cancelled">Cancelado</string>
+    <string name="match_status_upcoming">Próximo</string>
+    <string name="more_options">Más opciones</string>
+    <string name="favorites_empty_hint">Toca el corazón de un partido para guardarlo aquí.</string>
+    <string name="browse_tips">Explorar partidos</string>
+    <string name="menu_preferences">Preferencias</string>
+    <string name="menu_support">Ayuda y comunidad</string>
+    <string name="no_lineups_available_yet">Las alineaciones aún no están disponibles. Vuelve a consultar cerca del inicio.</string>
+</resources>

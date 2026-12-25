@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_status_finished">Finalizado</string>
+    <string name="match_status_after_extra_time">Após prolongamento</string>
+    <string name="match_status_penalties">Após penáltis</string>
+    <string name="match_status_half_time">Intervalo</string>
+    <string name="match_status_live">Ao vivo</string>
+    <string name="match_status_postponed">Adiado</string>
+    <string name="match_status_cancelled">Cancelado</string>
+    <string name="match_status_upcoming">Em breve</string>
+    <string name="more_options">Mais opções</string>
+    <string name="favorites_empty_hint">Toque no coração de um jogo para guardá-lo aqui.</string>
+    <string name="browse_tips">Explorar jogos</string>
+    <string name="menu_preferences">Preferências</string>
+    <string name="menu_support">Ajuda e comunidade</string>
+    <string name="no_lineups_available_yet">As escalações ainda não estão disponíveis. Consulte novamente perto do início.</string>
+</resources>

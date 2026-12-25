@@ -29,7 +29,7 @@
     <string name="category">Categoría</string>
 
     <!-- Navigation and UI -->
-    <string name="categories">Categorías</string>
+    <string name="categories">Centro de Partidos</string>
     <string name="favorites">Favoritos</string>
     <string name="saved">Guardado</string>
     <string name="information">Información</string>
@@ -55,14 +55,14 @@
     <string name="other_feedback">Otros comentarios</string>
 
     <!-- Prediction Categories -->
-    <string name="over_under">Más/Menos</string>
-    <string name="btts">Ambos marcan</string>
-    <string name="daily_2_odds">Cuotas diarias 2</string>
-    <string name="combo">Combinada</string>
-    <string name="ht_ft">Medio tiempo/Final</string>
-    <string name="home_away">Local/Visitante</string>
-    <string name="daily_bonus">Bono diario</string>
-    <string name="extra_picks">Selecciones extra</string>
+    <string name="over_under">Métricas de Goles</string>
+    <string name="btts">Ambos Equipos Anotan</string>
+    <string name="daily_2_odds">Índice Principal</string>
+    <string name="combo">Enfoque Múltiple</string>
+    <string name="ht_ft">Parcial / Final</string>
+    <string name="home_away">Local y Visitante</string>
+    <string name="daily_bonus">Partidos Destacados</string>
+    <string name="extra_picks">Selección Extendida</string>
 
     <!-- Prediction Carousel -->
     <string name="goals_for">Goles a favor:</string>
@@ -95,8 +95,7 @@
     <string name="no_data_available">No hay datos disponibles</string>
     <string name="removed_from_favorites">Eliminado de favoritos</string>
     <string name="undo">Deshacer</string>
-    <string name="no_categories_available">No hay categorías disponibles. Únete a nuestro canal de
-        Telegram para actualizaciones y soporte.</string>
+    <string name="no_categories_available">No hay índices disponibles en este momento. Verifica tu conexión e inténtalo de nuevo.</string>
     <string name="failed_to_fetch_data">No se pudieron obtener los datos</string>
     <string name="error_loading_categories">Error al cargar categorías</string>
     <string name="no_standings_found">No se encontraron clasificaciones</string>
@@ -115,29 +114,26 @@
     <string name="final_score_format">Resultado final: %d - %d</string>
     <string name="league_format">Liga: %s</string>
     <string name="date_format">Fecha: %s Hora: %s</string>
-    <string name="your_pick_format">Tu selección: %s</string>
+    <string name="your_pick_format">Proyección: %s</string>
     <string name="vs">VS</string>
 
     <!-- Betting Success Notification Messages -->
-    <string name="perfect_day_in_category">🎉 ¡Día Perfecto en %s!</string>
-    <string name="perfect_betting_day">🎉 ¡Día Perfecto de Apuestas!</string>
-    <string name="all_matches_won_with_rate">¡Todos los %d partidos ganados con %d%% de éxito!</string>
-    <string name="betting_success_share_text">🎉 ¡Día perfecto de apuestas en %1$s! ¡Todos los %2$d
-        partidos ganados con %3$d%% de éxito el %4$s! 🎯</string>
-    <string name="betting_success_fallback_share_text">🎉 ¡Día perfecto de apuestas! ¡Todos los %1$d
-        partidos ganados con %2$d%% de éxito el %3$s! 🎯</string>
-    <string name="category_label">🏆 Categoría: %s</string>
-    <string name="success_rate_label">🎯 Tasa de éxito: %d%%</string>
-    <string name="perfect_day_stats">📊 Día perfecto con %1$d/%2$d partidos ganados</string>
-    <string name="date_label">📅 Fecha: %s</string>
-    <string name="match_results_label">📋 Resultados de partidos:</string>
+    <string name="perfect_day_in_category">100%% de precisión en %s</string>
+    <string name="perfect_betting_day">Jornada con 100%% de precisión</string>
+    <string name="all_matches_won_with_rate">Los %d partidos analizados cumplieron la proyección (%d%% de precisión).</string>
+    <string name="betting_success_share_text">Fultra Analítica: %1$s alcanzó %3$d%% de precisión (%2$d/%2$d partidos) el %4$s.</string>
+    <string name="betting_success_fallback_share_text">Fultra Analítica: %2$d%% de precisión en %1$d partidos el %3$s.</string>
+    <string name="category_label">Índice: %s</string>
+    <string name="success_rate_label">Precisión: %d%%</string>
+    <string name="perfect_day_stats">%1$d/%2$d proyecciones confirmadas</string>
+    <string name="date_label">Fecha: %s</string>
+    <string name="match_results_label">Resultados:</string>
     <string name="and_more_matches">… y %d partidos más</string>
-    <string name="category_matches_won">%1$s - %2$d partidos ganados</string>
-    <string name="betting_success_detailed_stats">🎯 Tasa de éxito: %1$d%%\n📊 Día perfecto con
-        %2$d/%3$d partidos ganados\n📅 Fecha: %4$s\n\n📋 Resultados de partidos:\n</string>
+    <string name="category_matches_won">%1$s — %2$d partidos confirmados</string>
+    <string name="betting_success_detailed_stats">Precisión: %1$d%%\nConfirmados: %2$d/%3$d partidos\nFecha: %4$s\n\nResultados:\n</string>
 
     <!-- Betting Category Names -->
-    <string name="category_today_tips">Consejos de Hoy</string>
+    <string name="category_today_tips">Jornada de Hoy</string>
     <string name="category_home_win">Victoria Local</string>
     <string name="category_away_win">Victoria Visitante</string>
     <string name="category_draw">Empate</string>
@@ -179,18 +175,18 @@
     <string name="logo_pulse">pulsoLogo</string>
     <string name="pulse_animation">animaciónPulso</string>
     <string name="tab_content_transition">Transición de contenido de pestaña</string>
-    <string name="home_categories">Inicio</string>
+    <string name="home_categories">Partidos</string>
 
     <!-- Fixture Details Strings -->
     <string name="loading">Cargando…</string>
-    <string name="no_predictions_available">No hay predicciones disponibles.</string>
+    <string name="no_predictions_available">Aún no hay análisis disponible.</string>
     <string name="no_fixtures_available">No hay partidos disponibles</string>
     <string name="no_head_to_head_data_available">No hay datos de enfrentamientos directos
         disponibles</string>
     <string name="no_events_available">No hay eventos disponibles</string>
     <string name="no_standings_available">No hay clasificación disponible</string>
     <string name="date_unavailable">Fecha no disponible</string>
-    <string name="watch_ad_for_extra_predictions">Ver anuncio para predicciones adicionales</string>
+    <string name="watch_ad_for_extra_predictions">Ver anuncio para más análisis</string>
     <string name="stats">Estadísticas</string>
     <string name="na">N/D</string>
     <string name="unknown_player">Jugador desconocido</string>
@@ -237,7 +233,7 @@
     <string name="no_head_to_head_history_available">No hay historial de enfrentamientos disponible</string>
     <string name="draws_format">Empates: %d</string>
     <string name="last_5_matches">Últimos 5 partidos</string>
-    <string name="match_prediction_overview">Resumen de predicción del partido</string>
+    <string name="match_prediction_overview">Modelo de Probabilidad</string>
     <string name="team_wins_format">%s: %d</string>
     <string name="home__">Local: %1$s</string>
     <string name="draw">Empate: %1$s</string>
@@ -363,7 +359,7 @@
     
     <!-- Daily Reminder Notifications -->
     <string name="daily_reminder_channel_name">Recordatorios Diarios</string>
-    <string name="daily_reminder_channel_description">Recordatorios diarios sobre predicciones y partidos</string>
+    <string name="daily_reminder_channel_description">Recordatorios diarios de partidos y estadísticas de fútbol</string>
     
     <!-- Notification Channels -->
     <string name="match_reminder_channel_name">Recordatorios de Partidos</string>
@@ -372,31 +368,31 @@
     <string name="match_updates_channel_description">Actualizaciones en vivo y resultados</string>
     <string name="fcm_channel_name">Notificaciones FCM</string>
     <string name="fcm_channel_description">Notificaciones de Firebase Cloud Messaging</string>
-    <string name="betting_success_channel_name">Notificaciones de Éxito</string>
-    <string name="betting_success_channel_description">Notificaciones para días de apuestas exitosas</string>
+    <string name="betting_success_channel_name">Informes de Precisión</string>
+    <string name="betting_success_channel_description">Resúmenes cuando el análisis diario alcanza precisión total</string>
     
-    <string name="daily_reminder_title">⚽ ¡Alerta de Día de Partido!</string>
-    <string name="daily_reminder_body">🔥 ¡Las predicciones están listas! No te pierdas las apuestas ganadoras de hoy 🏆</string>
-    <string name="afternoon_reminder_title">🎯 ¡Partidos Próximamente!</string>
-    <string name="afternoon_reminder_body">⏰ ¡La hora estelar comienza pronto! Revisa tus predicciones antes de que sea tarde 💪</string>
+    <string name="daily_reminder_title">Análisis de la Jornada Listo</string>
+    <string name="daily_reminder_body">Las estadísticas, forma y proyecciones de hoy ya están en Fultra.</string>
+    <string name="afternoon_reminder_title">Partidos por Comenzar</string>
+    <string name="afternoon_reminder_body">Los encuentros están por iniciar. Revisa alineaciones, H2H y métricas.</string>
     
     <!-- Notification Action Buttons -->
     <string name="view_details">Ver Detalles</string>
-    <string name="share_success">Compartir Éxito</string>
+    <string name="share_success">Compartir informe</string>
     <string name="match_update_title">Actualización del Partido</string>
     <string name="match_update_fallback">Un partido ha sido actualizado. Toca para ver detalles.</string>
-    <string name="perfect_betting_day_fallback">🎉 ¡Día de Apuestas Perfecto!</string>
-    <string name="matches_won_summary">%d partidos ganados</string>
-    <string name="success_rate_summary">🎯 Tasa de Éxito: %1$s%%\n📊 %2$s\n\n📋 Resultados:\n%3$s</string>
-    <string name="share_betting_success">🎉 ¡Día de apuestas perfecto! ¡Todos los %1$s partidos ganados con %2$s%% de éxito! 🎯</string>
+    <string name="perfect_betting_day_fallback">100%% de Precisión</string>
+    <string name="matches_won_summary">%d partidos confirmados</string>
+    <string name="success_rate_summary">Precisión: %1$s%%\n%2$s\n\nResultados:\n%3$s</string>
+    <string name="share_betting_success">Fultra Analítica: %2$s%% de precisión en %1$s partidos de fútbol.</string>
     
     <!-- Notification Permission Dialogs -->
     <string name="notification_permission_title">Activar Notificaciones</string>
-    <string name="notification_permission_message">🔔 ¡Mantente actualizado con predicciones y recordatorios diarios!\n\nLas notificaciones te ayudan a:\n• Recibir alertas de predicciones diarias\n• No perderte partidos importantes\n• Recibir consejos ganadores a tiempo</string>
+    <string name="notification_permission_message">Mantente al día con estadísticas y alertas de fútbol.\n\nLas notificaciones te permiten:\n• Recibir resúmenes diarios de partidos\n• Recibir avisos 15 minutos antes del inicio\n• Seguir marcadores e informes finales</string>
     <string name="notification_permission_enable">Activar</string>
     <string name="notification_permission_not_now">Ahora No</string>
     <string name="notification_disabled_title">Notificaciones Desactivadas</string>
-    <string name="notification_disabled_message">🔕 Has desactivado las notificaciones.\n\nPara recibir alertas de partidos y predicciones diarias, activa las notificaciones en Configuración.</string>
+    <string name="notification_disabled_message">Las notificaciones están desactivadas.\n\nActívalas en Ajustes para recibir avisos de inicio y resúmenes diarios.</string>
     <string name="notification_open_settings">Abrir Configuración</string>
     <string name="notification_enabled_toast">¡Notificaciones activadas! 🎉</string>
     <string name="notification_disabled_toast">Notificaciones desactivadas. Puedes activarlas en Configuración.</string>
@@ -425,7 +421,7 @@
     <string name="no_data">-</string>
     <string name="no_favorite_items">No hay favoritos</string>
     <string name="penalty_confirmed">Penal Confirmado</string>
-    <string name="pick_label">Selección:</string>
+    <string name="pick_label">PROYECCIÓN</string>
     <string name="player_photo">Foto del Jugador</string>
     <string name="remove_from_favorites_action">Eliminar de favoritos</string>
     <string name="select_date">Seleccionar Fecha</string>
@@ -457,5 +453,27 @@
     <string name="percentage_format">%d%%</string>
     <string name="score_format">%d - %d</string>
     <string name="time_format">%1$02d:%2$02d</string>
+
+    <!-- Subscription -->
+    <string name="remove_ads">Eliminar Anuncios</string>
+    <string name="subscription_title">Hazte Premium</string>
+    <string name="subscription_header">Disfruta de una Experiencia sin Anuncios</string>
+    <string name="subscription_subheader">Suscríbete para eliminar anuncios y apoyar el desarrollo de Fultra</string>
+    <string name="subscription_active_title">¡Eres Premium!</string>
+    <string name="subscription_active_description">Tienes una suscripción activa. ¡Disfruta de tu experiencia sin anuncios!</string>
+    <string name="subscription_manage_hint">Para gestionar tu suscripción, ve a Google Play Store > Suscripciones</string>
+    <string name="subscription_loading">Cargando planes de suscripción…</string>
+    <string name="subscription_subscribe_button">Suscribirse Ahora</string>
+    <string name="subscription_restore">Restaurar Compras</string>
+    <string name="subscription_terms">La suscripción se renueva automáticamente a menos que se cancele al menos 24 horas antes del final del período actual. Gestiona tu suscripción en la configuración de Google Play Store.</string>
+    <string name="benefit_no_ads">Sin banners, intersticiales ni anuncios emergentes</string>
+    <string name="benefit_faster_experience">Experiencia más rápida y limpia</string>
+    <string name="benefit_support_development">Apoya el desarrollo continuo de la app</string>
+    <string name="plan_monthly">Mensual</string>
+    <string name="plan_yearly">Anual</string>
+    <string name="best_value">MEJOR VALOR</string>
+    <string name="upgrade_banner_title">¿Cansado de los anuncios?</string>
+    <string name="upgrade_banner_subtitle">Hazte Premium para una experiencia sin anuncios</string>
+    <string name="upgrade_button">Mejorar</string>
 
 </resources>

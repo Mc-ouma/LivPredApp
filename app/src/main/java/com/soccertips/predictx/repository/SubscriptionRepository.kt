@@ -2,6 +2,7 @@ package com.soccertips.predictx.repository
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.soccertips.predictx.manager.BillingPlansState
 import com.soccertips.predictx.manager.SubscriptionManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -9,6 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,10 +35,25 @@ class SubscriptionRepository @Inject constructor(
         .stateIn(scope, SharingStarted.Eagerly, getCachedSubscriptionStatus())
 
     val productDetails = subscriptionManager.productDetails
+    val plansState: StateFlow<BillingPlansState> = subscriptionManager.plansState
     val billingConnectionState = subscriptionManager.billingConnectionState
+
+    init {
+        scope.launch {
+            subscriptionManager.isSubscribed.collect { subscribed ->
+                if (subscriptionManager.billingConnectionState.value) {
+                    cacheSubscriptionStatus(subscribed)
+                }
+            }
+        }
+    }
 
     fun initialize() {
         subscriptionManager.initialize()
+    }
+
+    fun retryLoadPlans() {
+        subscriptionManager.retryLoadPlans()
     }
 
     fun refreshPurchases() {

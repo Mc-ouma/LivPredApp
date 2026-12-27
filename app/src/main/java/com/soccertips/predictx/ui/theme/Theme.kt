@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -80,17 +81,18 @@ private val LightColorScheme = lightColorScheme(
 )
 
 /**
- * Fultra Swiss Editorial dark-mode theme.
+ * Fultra Swiss Editorial theme supporting both Dark Obsidian and Light Paper modes.
  * Preserves the [PredictXTheme] symbol for seamless compatibility across all screens.
  */
 @RequiresApi(Build.VERSION_CODES.S)
 @Composable
 fun PredictXTheme(
-    darkTheme: Boolean = true,
+    darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val fultraColors = if (darkTheme) DarkFultraColors else LightFultraColors
 
     val cardColors = CardDefaults.cardColors(
         containerColor = colorScheme.surface,
@@ -124,6 +126,7 @@ fun PredictXTheme(
         shapes = Shapes,
         content = {
             CompositionLocalProvider(
+                LocalFultraColors provides fultraColors,
                 LocalCardColors provides cardColors,
                 LocalCardElevation provides cardElevation,
                 LocalCardBorder provides cardBorder,

@@ -79,9 +79,9 @@ fun SplashScreen(
         contentAlignment = Alignment.Center
     ) {
         // Subtle flat Swiss architectural grid lines
+        val gridColor = ObsidianHairline.copy(alpha = 0.45f)
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = 1.dp.toPx()
-            val gridColor = ObsidianHairline.copy(alpha = 0.45f)
             val thirdW = size.width / 3f
             val thirdH = size.height / 3f
             drawLine(gridColor, Offset(thirdW, 0f), Offset(thirdW, size.height), stroke)
@@ -155,13 +155,13 @@ fun SplashScreen(
     }
 
     LaunchedEffect(Unit) {
-        delay(280)
+        delay(120)
         animationState = SplashAnimationState.ShowTagline
 
-        delay(220)
+        delay(120)
         animationState = SplashAnimationState.ShowLoading
 
-        delay(450)
+        delay(220)
         onSplashCompleted()
 
         val destination =

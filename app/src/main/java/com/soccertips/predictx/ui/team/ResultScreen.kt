@@ -23,11 +23,11 @@ fun ResultsScreen(
     lazyListState: LazyListState,
 ) {
 
-    Timber.d("ResultsScreen: $fixtures  homeTeamIdInt: $teamId")
-
-    // Filter fixtures based on isHome property and team ID
-    val filteredFixtures = fixtures.filter { fixtureWithType ->
-        (fixtureWithType.specialId.toInt() == teamId)
+    // Filter fixtures based on team ID (memoized across recompositions)
+    val filteredFixtures = androidx.compose.runtime.remember(fixtures, teamId) {
+        fixtures.filter { fixtureWithType ->
+            fixtureWithType.specialId.toIntOrNull() == teamId
+        }
     }
 
     // Display the list of fixtures
@@ -36,7 +36,11 @@ fun ResultsScreen(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp)
     ) {
-        items(filteredFixtures) { fixture ->
+        items(
+            items = filteredFixtures,
+            key = { it.fixture.fixture.id },
+            contentType = { "team_result" }
+        ) { fixture ->
             FixtureCard(
                 fixture = fixture.fixture,
                 isHome = fixture.isHome,

@@ -26,6 +26,19 @@ import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
+enum class BillingErrorReason {
+    BILLING_UNAVAILABLE,
+    NETWORK_ERROR,
+    NO_PLANS_AVAILABLE,
+    UNKNOWN
+}
+
+sealed class BillingPlansState {
+    data object Loading : BillingPlansState()
+    data class Loaded(val products: List<ProductDetails>) : BillingPlansState()
+    data class Error(val reason: BillingErrorReason, val debugMessage: String = "") : BillingPlansState()
+}
+
 @Singleton
 class SubscriptionManager @Inject constructor(
     private val context: Context
@@ -45,6 +58,9 @@ class SubscriptionManager @Inject constructor(
     private val _productDetails = MutableStateFlow<List<ProductDetails>>(emptyList())
     val productDetails: StateFlow<List<ProductDetails>> = _productDetails.asStateFlow()
 
+    private val _plansState = MutableStateFlow<BillingPlansState>(BillingPlansState.Loading)
+    val plansState: StateFlow<BillingPlansState> = _plansState.asStateFlow()
+
     private val _purchases = MutableStateFlow<List<Purchase>>(emptyList())
     val purchases: StateFlow<List<Purchase>> = _purchases.asStateFlow()
 
@@ -56,12 +72,24 @@ class SubscriptionManager @Inject constructor(
 
     private var onPurchaseComplete: ((Boolean) -> Unit)? = null
 
-    fun initialize() {
+    fun initialize(forceRetry: Boolean = false) {
         if (billingClient?.isReady == true) {
-            scope.launch { queryPurchasesInternal() }
+            scope.launch {
+                if (_productDetails.value.isEmpty() || forceRetry) {
+                    _plansState.value = BillingPlansState.Loading
+                    queryProductDetailsInternal()
+                }
+                queryPurchasesInternal()
+            }
             return
         }
-        if (isConnecting) return
+        if (isConnecting && !forceRetry) return
+
+        // Release any previous disconnected/failed BillingClient before rebuilding
+        billingClient?.endConnection()
+        billingClient = null
+        isConnecting = false
+        _plansState.value = BillingPlansState.Loading
 
         billingClient = BillingClient.newBuilder(context)
             .setListener(this)
@@ -77,8 +105,13 @@ class SubscriptionManager @Inject constructor(
         startConnection()
     }
 
+    fun retryLoadPlans() {
+        initialize(forceRetry = true)
+    }
+
     private fun startConnection() {
         isConnecting = true
+        _plansState.value = BillingPlansState.Loading
         billingClient?.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(billingResult: BillingResult) {
                 isConnecting = false
@@ -90,24 +123,47 @@ class SubscriptionManager @Inject constructor(
                         queryPurchasesInternal()
                     }
                 } else {
-                    Timber.tag(TAG).e("Billing setup failed: ${billingResult.debugMessage}")
+                    Timber.tag(TAG).e(
+                        "Billing setup failed (code=${billingResult.responseCode}): ${billingResult.debugMessage}"
+                    )
                     _billingConnectionState.value = false
+                    _plansState.value = BillingPlansState.Error(
+                        reason = mapErrorReason(billingResult.responseCode),
+                        debugMessage = billingResult.debugMessage
+                    )
                 }
             }
 
             override fun onBillingServiceDisconnected() {
                 isConnecting = false
                 _billingConnectionState.value = false
+                if (_productDetails.value.isEmpty()) {
+                    _plansState.value = BillingPlansState.Error(
+                        reason = BillingErrorReason.NETWORK_ERROR,
+                        debugMessage = "Billing service disconnected"
+                    )
+                }
                 Timber.tag(TAG).w("Billing service disconnected")
             }
         })
+    }
+
+    private fun mapErrorReason(responseCode: Int): BillingErrorReason = when (responseCode) {
+        BillingClient.BillingResponseCode.BILLING_UNAVAILABLE,
+        BillingClient.BillingResponseCode.FEATURE_NOT_SUPPORTED -> BillingErrorReason.BILLING_UNAVAILABLE
+
+        BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE,
+        BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
+        BillingClient.BillingResponseCode.NETWORK_ERROR -> BillingErrorReason.NETWORK_ERROR
+
+        else -> BillingErrorReason.UNKNOWN
     }
 
     private fun ensureConnected(action: () -> Unit) {
         if (billingClient?.isReady == true) {
             action()
         } else {
-            startConnection()
+            initialize(forceRetry = true)
         }
     }
 
@@ -131,10 +187,28 @@ class SubscriptionManager @Inject constructor(
 
         val result = client.queryProductDetails(params)
         if (result.billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-            _productDetails.value = result.productDetailsList ?: emptyList()
-            Timber.tag(TAG).d("Product details loaded: ${_productDetails.value.size} products")
+            val loaded = result.productDetailsList.orEmpty()
+            _productDetails.value = loaded
+            Timber.tag(TAG).d("Product details loaded: ${loaded.size} products")
+            if (loaded.isNotEmpty()) {
+                _plansState.value = BillingPlansState.Loaded(loaded)
+            } else {
+                Timber.tag(TAG).w(
+                    "Billing connected but returned 0 products for [$PRODUCT_ID_MONTHLY, $PRODUCT_ID_YEARLY]"
+                )
+                _plansState.value = BillingPlansState.Error(
+                    reason = BillingErrorReason.NO_PLANS_AVAILABLE,
+                    debugMessage = "No active subscription plans returned by Google Play"
+                )
+            }
         } else {
-            Timber.tag(TAG).e("Failed to query product details: ${result.billingResult.debugMessage}")
+            Timber.tag(TAG).e(
+                "Failed to query product details (code=${result.billingResult.responseCode}): ${result.billingResult.debugMessage}"
+            )
+            _plansState.value = BillingPlansState.Error(
+                reason = mapErrorReason(result.billingResult.responseCode),
+                debugMessage = result.billingResult.debugMessage
+            )
         }
     }
 

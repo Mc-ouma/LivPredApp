@@ -113,7 +113,7 @@
     <string name="final_score_format">Final Score: %d - %d</string>
     <string name="league_format">League: %s</string>
     <string name="date_format">Date: %s Time: %s</string>
-    <string name="your_pick_format">Model Outlook: %s</string>
+    <string name="your_pick_format">Pick: %s</string>
     <string name="vs">VS</string>
 
     <!-- Betting Success Notification Messages -->
@@ -402,7 +402,7 @@
     <string name="no_data">-</string>
     <string name="no_favorite_items">No favorite items</string>
     <string name="penalty_confirmed">Penalty Confirmed</string>
-    <string name="pick_label">OUTLOOK</string>
+    <string name="pick_label">PICK</string>
     <string name="player_photo">Player Photo</string>
     <string name="remove_from_favorites_action">Remove from favorites</string>
     <string name="select_date">Select Date</string>

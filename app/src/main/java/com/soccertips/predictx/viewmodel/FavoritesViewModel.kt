@@ -120,55 +120,20 @@ constructor(
     }
 
     private fun scheduleNotificationUpdates(item: FavoriteItem) {
-        val updateData = Data.Builder().putString("fixtureId", item.fixtureId).build()
-
-        val updateWork =
-                PeriodicWorkRequestBuilder<UpdateMatchNotificationWorker>(
-                                // 15, // Repeat interval
-                                // test
-                                1, // Repeat interval
-                                TimeUnit.MINUTES
-                        )
-                        .setInputData(updateData)
-                        .addTag("update_notification_${item.fixtureId}")
-                        .build()
-
-        workManagerWrapper.enqueueUniquePeriodicWork(
-                "update_notification_${item.fixtureId}",
-                updateWork
-        )
+        notificationScheduler.scheduleMatchUpdates(item)
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
     private fun scheduleNotification(items: List<FavoriteItem>) {
         items.forEach { item ->
-            // Skip finished matches (status is "FT" or similar completed statuses)
-            val isFinished =
-                    item.mStatus?.uppercase()?.let { status ->
-                        status == "FT" ||
-                                status == "AET" ||
-                                status == "PEN" ||
-                                status == "FINISHED" ||
-                                status == "COMPLETE"
-                    }
-                            ?: false
-
-            if (!isFinished) {
-                notificationScheduler.scheduleMatchNotification(item)
-                scheduleNotificationUpdates(item) // Schedule updates
-            } else {
-                Timber.d(
-                        "Skipping notification for finished match ${item.fixtureId} with status ${item.mStatus}"
-                )
-            }
+            notificationScheduler.scheduleAllForFavorite(item)
         }
     }
 
     internal fun cancelNotification(fixtureId: String) {
         workManagerWrapper.cancelUniqueWork("checkDueItems_$fixtureId")
-        workManagerWrapper.cancelUniqueWork(
-                "update_notification_$fixtureId"
-        ) // Cancel update worker
+        workManagerWrapper.cancelUniqueWork("update_notification_$fixtureId")
+        notificationScheduler.cancelNotification(fixtureId)
     }
 
     @RequiresApi(Build.VERSION_CODES.S)

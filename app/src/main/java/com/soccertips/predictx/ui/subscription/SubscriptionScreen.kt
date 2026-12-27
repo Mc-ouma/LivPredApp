@@ -1,6 +1,5 @@
 package com.soccertips.predictx.ui.subscription
 
-import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
@@ -22,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.Verified
@@ -40,11 +40,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,10 +54,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.android.billingclient.api.ProductDetails
 import com.soccertips.predictx.R
+import com.soccertips.predictx.manager.BillingErrorReason
+import com.soccertips.predictx.manager.BillingPlansState
 import com.soccertips.predictx.manager.SubscriptionManager
 import com.soccertips.predictx.ui.theme.FultraMonoLabel
 import com.soccertips.predictx.ui.theme.FultraMonoScore
@@ -78,10 +80,9 @@ fun SubscriptionScreen(
     navController: NavController,
     viewModel: SubscriptionViewModel = hiltViewModel()
 ) {
-    val isSubscribed by viewModel.isSubscribed.collectAsState()
-    val products by viewModel.productDetails.collectAsState()
-    val isConnected by viewModel.billingConnectionState.collectAsState()
-    val activity = LocalActivity.current as Activity
+    val isSubscribed by viewModel.isSubscribed.collectAsStateWithLifecycle()
+    val plansState by viewModel.plansState.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
 
     val goBack: () -> Unit = {
         if (!navController.popBackStack()) {
@@ -113,7 +114,7 @@ fun SubscriptionScreen(
                             )
                         }
                     },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = ObsidianVoid,
                         scrolledContainerColor = ObsidianVoid
                     )
@@ -134,11 +135,13 @@ fun SubscriptionScreen(
                 ActiveSubscriptionContent()
             } else {
                 PaywallContent(
-                    products = products,
-                    isConnected = isConnected,
+                    plansState = plansState,
                     onPurchase = { productDetails, offerToken ->
-                        viewModel.purchaseSubscription(activity, productDetails, offerToken)
+                        activity?.let { act ->
+                            viewModel.purchaseSubscription(act, productDetails, offerToken)
+                        }
                     },
+                    onRetry = { viewModel.retryLoadPlans() },
                     onRestore = { viewModel.restorePurchases() }
                 )
             }
@@ -195,9 +198,9 @@ private fun ActiveSubscriptionContent() {
 
 @Composable
 private fun PaywallContent(
-    products: List<ProductDetails>,
-    isConnected: Boolean,
+    plansState: BillingPlansState,
     onPurchase: (ProductDetails, String) -> Unit,
+    onRetry: () -> Unit,
     onRestore: () -> Unit
 ) {
     var selectedProductId by remember { mutableStateOf(SubscriptionManager.PRODUCT_ID_YEARLY) }
@@ -255,88 +258,174 @@ private fun PaywallContent(
 
     Spacer(modifier = Modifier.height(24.dp))
 
-    if (!isConnected || products.isEmpty()) {
-        CircularProgressIndicator(
-            modifier = Modifier.padding(16.dp),
-            color = VoltLime,
-            strokeWidth = 2.dp
-        )
-        Text(
-            text = stringResource(R.string.subscription_loading),
-            style = FultraMonoLabel,
-            color = SwissMuted
-        )
-    } else {
-        val monthlyProduct = products.find { it.productId == SubscriptionManager.PRODUCT_ID_MONTHLY }
-        val yearlyProduct = products.find { it.productId == SubscriptionManager.PRODUCT_ID_YEARLY }
-
-        yearlyProduct?.let { product ->
-            PlanCard(
-                product = product,
-                isSelected = selectedProductId == SubscriptionManager.PRODUCT_ID_YEARLY,
-                isBestValue = true,
-                onClick = { selectedProductId = SubscriptionManager.PRODUCT_ID_YEARLY }
+    when (plansState) {
+        is BillingPlansState.Loading -> {
+            CircularProgressIndicator(
+                modifier = Modifier.padding(16.dp),
+                color = VoltLime,
+                strokeWidth = 2.dp
             )
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        monthlyProduct?.let { product ->
-            PlanCard(
-                product = product,
-                isSelected = selectedProductId == SubscriptionManager.PRODUCT_ID_MONTHLY,
-                isBestValue = false,
-                onClick = { selectedProductId = SubscriptionManager.PRODUCT_ID_MONTHLY }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        val selectedProduct = products.find { it.productId == selectedProductId }
-        selectedProduct?.let { product ->
-            val offerToken = product.subscriptionOfferDetails?.firstOrNull()?.offerToken
-            if (offerToken != null) {
-                Button(
-                    onClick = { onPurchase(product, offerToken) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = MaterialTheme.shapes.small,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = VoltLime,
-                        contentColor = OnVoltLime
-                    )
-                ) {
-                    Text(
-                        text = stringResource(R.string.subscription_subscribe_button).uppercase(),
-                        style = FultraMonoLabel,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        TextButton(onClick = onRestore) {
             Text(
-                text = stringResource(R.string.subscription_restore).uppercase(),
+                text = stringResource(R.string.subscription_loading).uppercase(),
                 style = FultraMonoLabel,
                 color = SwissMuted
             )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        is BillingPlansState.Error -> {
+            val message = when (plansState.reason) {
+                BillingErrorReason.BILLING_UNAVAILABLE ->
+                    stringResource(R.string.subscription_error_billing_unavailable)
+                BillingErrorReason.NETWORK_ERROR ->
+                    stringResource(R.string.subscription_error_network)
+                BillingErrorReason.NO_PLANS_AVAILABLE ->
+                    stringResource(R.string.subscription_error_no_plans)
+                BillingErrorReason.UNKNOWN ->
+                    stringResource(R.string.subscription_error_unknown)
+            }
 
-        Text(
-            text = stringResource(R.string.subscription_terms),
-            style = MaterialTheme.typography.bodySmall,
-            textAlign = TextAlign.Center,
-            color = SwissSubtle,
-            modifier = Modifier.padding(horizontal = 8.dp)
-        )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = ObsidianSurface,
+                shape = MaterialTheme.shapes.small,
+                border = BorderStroke(1.dp, ObsidianHairline)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ErrorOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        tint = VoltLime
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = stringResource(R.string.subscription_error_title).uppercase(),
+                        style = FultraMonoLabel,
+                        fontWeight = FontWeight.Bold,
+                        color = SwissWhite
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center,
+                        color = SwissMuted
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(
+                        onClick = onRetry,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        shape = MaterialTheme.shapes.small,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = VoltLime,
+                            contentColor = OnVoltLime
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.subscription_retry).uppercase(),
+                            style = FultraMonoLabel,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
 
-        Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            TextButton(onClick = onRestore) {
+                Text(
+                    text = stringResource(R.string.subscription_restore).uppercase(),
+                    style = FultraMonoLabel,
+                    color = SwissMuted
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+
+        is BillingPlansState.Loaded -> {
+            val products = plansState.products
+            val monthlyProduct = products.find { it.productId == SubscriptionManager.PRODUCT_ID_MONTHLY }
+            val yearlyProduct = products.find { it.productId == SubscriptionManager.PRODUCT_ID_YEARLY }
+            val effectiveSelectedProduct =
+                products.find { it.productId == selectedProductId } ?: products.firstOrNull()
+
+            yearlyProduct?.let { product ->
+                PlanCard(
+                    product = product,
+                    isSelected = effectiveSelectedProduct?.productId == SubscriptionManager.PRODUCT_ID_YEARLY,
+                    isBestValue = true,
+                    onClick = { selectedProductId = SubscriptionManager.PRODUCT_ID_YEARLY }
+                )
+            }
+
+            if (yearlyProduct != null && monthlyProduct != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+
+            monthlyProduct?.let { product ->
+                PlanCard(
+                    product = product,
+                    isSelected = effectiveSelectedProduct?.productId == SubscriptionManager.PRODUCT_ID_MONTHLY,
+                    isBestValue = false,
+                    onClick = { selectedProductId = SubscriptionManager.PRODUCT_ID_MONTHLY }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            effectiveSelectedProduct?.let { product ->
+                val offerToken = product.subscriptionOfferDetails?.firstOrNull()?.offerToken
+                if (offerToken != null) {
+                    Button(
+                        onClick = { onPurchase(product, offerToken) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = MaterialTheme.shapes.small,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = VoltLime,
+                            contentColor = OnVoltLime
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.subscription_subscribe_button).uppercase(),
+                            style = FultraMonoLabel,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            TextButton(onClick = onRestore) {
+                Text(
+                    text = stringResource(R.string.subscription_restore).uppercase(),
+                    style = FultraMonoLabel,
+                    color = SwissMuted
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = stringResource(R.string.subscription_terms),
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                color = SwissSubtle,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
     }
 }
 

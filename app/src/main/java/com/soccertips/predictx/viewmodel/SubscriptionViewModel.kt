@@ -3,6 +3,7 @@ package com.soccertips.predictx.viewmodel
 import android.app.Activity
 import androidx.lifecycle.ViewModel
 import com.android.billingclient.api.ProductDetails
+import com.soccertips.predictx.manager.BillingPlansState
 import com.soccertips.predictx.manager.SubscriptionManager
 import com.soccertips.predictx.repository.SubscriptionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,10 +19,15 @@ class SubscriptionViewModel @Inject constructor(
 
     val isSubscribed: StateFlow<Boolean> = subscriptionRepository.isSubscribed
     val productDetails: StateFlow<List<ProductDetails>> = subscriptionRepository.productDetails
+    val plansState: StateFlow<BillingPlansState> = subscriptionRepository.plansState
     val billingConnectionState: StateFlow<Boolean> = subscriptionRepository.billingConnectionState
 
     init {
         subscriptionRepository.initialize()
+    }
+
+    fun retryLoadPlans() {
+        subscriptionRepository.retryLoadPlans()
     }
 
     fun purchaseSubscription(

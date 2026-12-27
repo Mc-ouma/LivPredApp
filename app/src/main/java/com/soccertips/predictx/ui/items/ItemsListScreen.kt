@@ -47,7 +47,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +54,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -110,11 +110,15 @@ import timber.log.Timber
 
 private enum class MatchListFilter { ALL, LIVE, UPCOMING, FINAL }
 
+private val LIVE_STATUSES = setOf("1H", "2H", "HT", "ET", "P", "LIVE")
+private val FINISHED_STATUSES = setOf("FT", "AET", "PEN")
+private val DATE_PILL_FORMATTER = DateTimeFormatter.ofPattern("dd MMM")
+
 private fun ServerResponse.isLiveMatch(): Boolean =
-    mStatus?.uppercase() in setOf("1H", "2H", "HT", "ET", "P", "LIVE")
+    mStatus?.uppercase() in LIVE_STATUSES
 
 private fun ServerResponse.isFinishedMatch(): Boolean =
-    mStatus?.uppercase() in setOf("FT", "AET", "PEN")
+    mStatus?.uppercase() in FINISHED_STATUSES
 
 private fun ServerResponse.isUpcomingMatch(): Boolean =
     !isLiveMatch() && !isFinishedMatch()
@@ -136,14 +140,14 @@ fun ItemsListScreen(
     }
 
     val activity = context.findActivity()
-    val sharedPrefs = activity?.getSharedPreferences("predictx_prefs", Context.MODE_PRIVATE)
+    val sharedPrefs = activity?.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
     val pendingNavigationDate = sharedPrefs?.getString("pending_navigation_date", null)
 
     val today = LocalDate.now()
     val pastDays = 5
     val todayPageIndex = pastDays
 
-    val tomorrowHasItems by viewModel.tomorrowHasItems.collectAsState()
+    val tomorrowHasItems by viewModel.tomorrowHasItems.collectAsStateWithLifecycle()
     val pageCount = todayPageIndex + 1 + (if (tomorrowHasItems) 1 else 0)
 
     fun pageToDate(page: Int): LocalDate = today.minusDays((todayPageIndex - page).toLong())
@@ -175,8 +179,9 @@ fun ItemsListScreen(
     }
 
     val selectedDate = pageToDate(pagerState.currentPage)
-    val dateStates by viewModel.dateUiStates.collectAsState()
-    val refreshingDates by viewModel.refreshingDates.collectAsState()
+    val dateStates by viewModel.dateUiStates.collectAsStateWithLifecycle()
+    val refreshingDates by viewModel.refreshingDates.collectAsStateWithLifecycle()
+    val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val selectedDateState = dateStates[selectedDate]
     val showBanner = selectedDateState is UiState.Success && selectedDateState.data.isNotEmpty()
     val formattedDate = DateUtils.formatRelativeDate(context, selectedDate.toString())
@@ -291,7 +296,6 @@ fun ItemsListScreen(
                 DateSelectorRow(
                     pagerState = pagerState,
                     pageCount = pageCount,
-                    todayPageIndex = todayPageIndex,
                     pageToDate = ::pageToDate,
                     onDateSelected = { targetPage ->
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -497,17 +501,25 @@ fun ItemsListScreen(
                                             }
                                         }
                                     } else {
-                                        itemsIndexed(filteredItems) { index, item ->
+                                        itemsIndexed(
+                                            items = filteredItems,
+                                            key = { index, item ->
+                                                item.fixtureId?.takeIf { it.isNotBlank() }
+                                                    ?: "${item.homeTeam}_${item.awayTeam}_$index"
+                                            },
+                                            contentType = { _, _ -> "match_card" }
+                                        ) { index, item ->
+                                            val isFavorite = item.fixtureId in favoriteIds
                                             ItemCard(
                                                 item = item,
+                                                isFavorite = isFavorite,
                                                 onClick = {
                                                     val fixtureRoute = Routes.FixtureDetails.createRoute(
                                                         item.fixtureId ?: ""
                                                     )
                                                     navController.navigate(fixtureRoute)
                                                 },
-                                                onFavoriteClick = { viewModel.toggleFavorite(item) },
-                                                viewModel = viewModel
+                                                onFavoriteClick = { viewModel.toggleFavorite(it) }
                                             )
 
                                             if (showNativeAd && (index == 4 || (index > 4 && (index - 4) % 8 == 0))) {
@@ -595,7 +607,6 @@ private fun SwissSearchBar(
 private fun DateSelectorRow(
     pagerState: PagerState,
     pageCount: Int,
-    todayPageIndex: Int,
     pageToDate: (Int) -> LocalDate,
     onDateSelected: (Int) -> Unit
 ) {
@@ -609,102 +620,77 @@ private fun DateSelectorRow(
         )
     }
 
-    Row(
+    LazyRow(
+        state = lazyListState,
         modifier = Modifier
             .fillMaxWidth()
             .background(ObsidianVoid)
             .padding(vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        LazyRow(
-            state = lazyListState,
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items(pageCount) { page ->
-                val date = pageToDate(page)
-                val pageOffset = kotlin.math.abs(
-                    (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
-                ).coerceIn(0f, 1f)
-                val activeFraction = 1f - pageOffset
-                val isSelected = pagerState.currentPage == page
-                val isToday = date == today
+        items(count = pageCount, key = { page -> page }) { page ->
+            val date = pageToDate(page)
+            val pageOffset = kotlin.math.abs(
+                (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+            ).coerceIn(0f, 1f)
+            val activeFraction = 1f - pageOffset
+            val isSelected = pagerState.currentPage == page
+            val isToday = date == today
 
-                val baseContainer = if (isToday) VoltLimeSurface else ObsidianSurface
-                val containerColor = androidx.compose.ui.graphics.lerp(
-                    baseContainer,
-                    VoltLime,
-                    if (activeFraction > 0.5f) (activeFraction - 0.5f) * 2f else 0f
-                )
-                val baseContent = if (isToday) VoltLime else SwissMuted
-                val contentColor = androidx.compose.ui.graphics.lerp(
-                    baseContent,
-                    OnVoltLime,
-                    if (activeFraction > 0.5f) (activeFraction - 0.5f) * 2f else 0f
-                )
-                val borderColor = when {
-                    isSelected -> VoltLime
-                    isToday -> VoltLimeBorder
-                    else -> ObsidianHairline
-                }
-
-                val dayLabel = when (date) {
-                    today -> stringResource(R.string.today)
-                    today.minusDays(1) -> stringResource(R.string.yesterday)
-                    today.plusDays(1) -> stringResource(R.string.tomorrow)
-                    else -> date.dayOfWeek.getDisplayName(TextStyle.SHORT, LocalLocale.current.platformLocale)
-                }.uppercase()
-
-                val dateText = date.format(DateTimeFormatter.ofPattern("dd MMM")).uppercase()
-
-                Surface(
-                    onClick = { onDateSelected(page) },
-                    shape = MaterialTheme.shapes.small,
-                    color = containerColor,
-                    border = BorderStroke(1.dp, borderColor),
-                    modifier = Modifier.height(44.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = dayLabel,
-                            style = FultraMonoLabel.copy(
-                                fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium
-                            ),
-                            color = contentColor
-                        )
-                        Text(
-                            text = dateText,
-                            style = FultraMonoLabel.copy(fontSize = 9.sp),
-                            color = if (isSelected) OnVoltLime.copy(alpha = 0.8f) else SwissSubtle
-                        )
-                    }
-                }
+            val baseContainer = if (isToday) VoltLimeSurface else ObsidianSurface
+            val containerColor = androidx.compose.ui.graphics.lerp(
+                baseContainer,
+                VoltLime,
+                if (activeFraction > 0.5f) (activeFraction - 0.5f) * 2f else 0f
+            )
+            val baseContent = if (isToday) VoltLime else SwissMuted
+            val contentColor = androidx.compose.ui.graphics.lerp(
+                baseContent,
+                OnVoltLime,
+                if (activeFraction > 0.5f) (activeFraction - 0.5f) * 2f else 0f
+            )
+            val borderColor = when {
+                isSelected -> VoltLime
+                isToday -> VoltLimeBorder
+                else -> ObsidianHairline
             }
-        }
 
-        // Quick-jump back to Today when browsing historical/future dates
-        if (pagerState.currentPage != todayPageIndex && todayPageIndex in 0 until pageCount) {
-            Box(
-                modifier = Modifier
-                    .padding(end = 16.dp)
-                    .height(44.dp)
-                    .background(VoltLimeSurface)
-                    .border(1.dp, VoltLime)
-                    .clickable { onDateSelected(todayPageIndex) }
-                    .padding(horizontal = 10.dp),
-                contentAlignment = Alignment.Center
+            val dayLabel = when (date) {
+                today -> stringResource(R.string.today)
+                today.minusDays(1) -> stringResource(R.string.yesterday)
+                today.plusDays(1) -> stringResource(R.string.tomorrow)
+                else -> date.dayOfWeek.getDisplayName(TextStyle.SHORT, LocalLocale.current.platformLocale)
+            }.uppercase()
+
+            val dateText = date.format(DATE_PILL_FORMATTER).uppercase()
+
+            Surface(
+                onClick = { onDateSelected(page) },
+                shape = MaterialTheme.shapes.small,
+                color = containerColor,
+                border = BorderStroke(1.dp, borderColor),
+                modifier = Modifier.height(44.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.today).uppercase(),
-                    style = FultraMonoLabel.copy(fontWeight = FontWeight.Bold),
-                    color = VoltLime
-                )
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = dayLabel,
+                        style = FultraMonoLabel.copy(
+                            fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium
+                        ),
+                        color = contentColor
+                    )
+                    Text(
+                        text = dateText,
+                        style = FultraMonoLabel.copy(fontSize = 9.sp),
+                        color = if (isSelected) OnVoltLime.copy(alpha = 0.8f) else SwissSubtle
+                    )
+                }
             }
         }
     }

@@ -101,34 +101,39 @@ class DailyReminderAlarmScheduler @Inject constructor(
         requestCode: Int,
         reminderType: String
     ) {
-        if (!canScheduleExactAlarms()) {
-            Timber.w("Cannot schedule exact alarms - permission not granted")
-            return
-        }
-
         val triggerTime = calculateNextTriggerTime(hour, minute)
         val pendingIntent = createPendingIntent(requestCode, reminderType)
+        val calendar = Calendar.getInstance().apply { timeInMillis = triggerTime }
 
         try {
-            // Use setExactAndAllowWhileIdle to ensure delivery even in Doze mode
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            if (canScheduleExactAlarms()) {
+                // Exact delivery even in Doze mode
                 alarmManager.setExactAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     triggerTime,
                     pendingIntent
                 )
+                Timber.d("Scheduled exact $reminderType reminder for ${calendar.time}")
             } else {
-                alarmManager.setExact(
+                // Android 12–16 fallback: inexact Doze-safe alarm requires no special permission
+                alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     triggerTime,
                     pendingIntent
                 )
+                Timber.d("Scheduled inexact Doze-safe $reminderType reminder for ${calendar.time}")
             }
-
-            val calendar = Calendar.getInstance().apply { timeInMillis = triggerTime }
-            Timber.d("Scheduled $reminderType reminder for ${calendar.time}")
         } catch (e: SecurityException) {
-            Timber.e(e, "SecurityException scheduling $reminderType alarm - permission likely revoked")
+            Timber.w(e, "Exact alarm permission revoked for $reminderType; falling back to inexact alarm")
+            try {
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerTime,
+                    pendingIntent
+                )
+            } catch (e2: Exception) {
+                Timber.e(e2, "Failed fallback scheduling for $reminderType alarm")
+            }
         } catch (e: Exception) {
             Timber.e(e, "Failed to schedule $reminderType alarm")
         }

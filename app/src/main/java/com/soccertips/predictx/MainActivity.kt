@@ -13,14 +13,15 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
@@ -36,6 +37,8 @@ import com.soccertips.predictx.admob.AdStateManager
 import com.soccertips.predictx.admob.AppOpenAdManager
 import com.soccertips.predictx.admob.InterstitialAdManager
 import com.soccertips.predictx.ui.theme.PredictXTheme
+import com.soccertips.predictx.ui.theme.ThemeMode
+import com.soccertips.predictx.ui.theme.ThemePreferences
 import com.soccertips.predictx.update.CustomAppUpdateManager
 import com.soccertips.predictx.update.UpdateHandler
 import com.soccertips.predictx.util.DevicePerformanceManager
@@ -136,6 +139,13 @@ class MainActivity : AppCompatActivity() {
     // In-app review manager
     private val reviewManager: ReviewManager by lazy { ReviewManagerFactory.create(this) }
     private val fixtureId = mutableStateOf<String?>(null)
+    val pendingReportNavigation = mutableStateOf<PendingReportNavigation?>(null)
+
+    data class PendingReportNavigation(
+        val categoryUrl: String,
+        val date: String,
+        val timestamp: Long = System.currentTimeMillis()
+    )
 
     val sharedPrefs by lazy { getSharedPreferences("app_prefs", MODE_PRIVATE) }
 
@@ -151,6 +161,7 @@ class MainActivity : AppCompatActivity() {
 
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        ThemePreferences.init(applicationContext)
         initializeViewTreeOwners()
 
         // Handle notification intents on app launch
@@ -167,8 +178,8 @@ class MainActivity : AppCompatActivity() {
 
         // Set content and observe the splash state
         setContent {
-            val isReady by splashViewModel.isReady.collectAsState()
-            val isMobileAdsInitialized by (applicationContext as App).isMobileAdsInitialized.collectAsState()
+            val isReady by splashViewModel.isReady.collectAsStateWithLifecycle()
+            val isMobileAdsInitialized by (applicationContext as App).isMobileAdsInitialized.collectAsStateWithLifecycle()
 
             // Only show content when ready
             if (isReady) {
@@ -178,13 +189,21 @@ class MainActivity : AppCompatActivity() {
                     devicePerformanceManager = devicePerformanceManager,
                     isMobileAdsInitialized = isMobileAdsInitialized,
                 ) {
-                    PredictXTheme {
+                    val themeMode by ThemePreferences.themeMode.collectAsStateWithLifecycle()
+                    val isDarkTheme = when (themeMode) {
+                        ThemeMode.DARK -> true
+                        ThemeMode.LIGHT -> false
+                        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                    }
+                    PredictXTheme(darkTheme = isDarkTheme) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.surface
+                            color = MaterialTheme.colorScheme.background
                         ) {
                             AppNavigation(
                                 fixtureId = fixtureId.value,
+                                pendingReportNav = pendingReportNavigation.value,
+                                onReportNavConsumed = { pendingReportNavigation.value = null }
                             )
                         }
 
@@ -368,6 +387,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1001
+        const val ACTION_VIEW_MATCHDAY_REPORT = "com.soccertips.predictx.ACTION_VIEW_MATCHDAY_REPORT"
     }
 
     private fun maybeShowReview() {
@@ -473,15 +493,13 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch(Dispatchers.Main) {
             when {
-                action == "com.soccertips.predictx.ACTION_VIEW_BETTING_SUCCESS" ||
+                action == ACTION_VIEW_MATCHDAY_REPORT ||
+                        action == "com.soccertips.predictx.ACTION_VIEW_BETTING_SUCCESS" ||
+                        action == "com.soccertips.predictx.ACTION_VIEW_BETTING_HISTORY" ||
+                        notificationType == "matchday_report" ||
                         notificationType == "betting_success" -> {
-                    Timber.d("Handling betting success intent")
+                    Timber.d("Handling matchday accuracy report intent")
                     handleBettingSuccessIntent(intent)
-                }
-
-                action == "com.soccertips.predictx.ACTION_VIEW_BETTING_HISTORY" -> {
-                    Timber.d("Handling betting history intent")
-                    handleBettingHistoryIntent(intent)
                 }
 
                 action == "com.soccertips.predictx.ACTION_VIEW_MATCH" -> {
@@ -507,14 +525,18 @@ class MainActivity : AppCompatActivity() {
             logBettingSuccessEvent(date, matchCount, winCount, successRate)
         }
 
-        // Store the category URL for navigation
+        // Store the category URL + date for both cold-start and warm-tap Compose observation
         if (categoryUrl.isNotEmpty()) {
-            Timber.d("Storing navigation data: categoryUrl=$categoryUrl, date=$date")
+            Timber.d("Routing matchday report: categoryUrl=$categoryUrl, date=$date")
             sharedPrefs.edit {
                 putString("pending_navigation_category_url", categoryUrl)
                 putString("pending_navigation_date", date)
                 putBoolean("pending_navigation_from_betting_success", true)
             }
+            pendingReportNavigation.value = PendingReportNavigation(
+                categoryUrl = categoryUrl,
+                date = date
+            )
         }
 
         // Note: Navigation will be handled by AppNavigation compose function

@@ -26,6 +26,7 @@ import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -94,6 +95,9 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
 
     /** Allows Compose code in the admob package to access the Hilt-managed singleton. */
     fun adStateManagerProvider(): com.soccertips.predictx.admob.AdStateManager = adStateManager
+
+    // Structured application-wide scope for background startup and lifecycle tasks
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private var currentActivity: Activity? = null
 
@@ -167,6 +171,9 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
         // Set custom Coil ImageLoader with optimized caching
         Coil.setImageLoader(imageLoader)
 
+        // Create notification channels synchronously (<2ms) so cold-start receivers never drop alerts
+        NotificationHelper.createNotificationChannels(this)
+
         // Register lifecycle callbacks immediately
         registerActivityLifecycleCallbacks(this)
 
@@ -180,7 +187,7 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
         }
 
         // Defer heavy operations to background threads with device-aware delays
-        CoroutineScope(Dispatchers.IO).launch { initializeInBackground(startupConfig) }
+        applicationScope.launch(Dispatchers.IO) { initializeInBackground(startupConfig) }
 
         // Don't initialize Mobile Ads here - wait for activity context
         // MobileAds will be initialized in onActivityCreated with proper Activity context
@@ -273,21 +280,8 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
             // Initialize subscription status early so ads are suppressed for subscribers
             initializeSubscription()
 
-            // Clean up old/stale WorkManager jobs first (lightweight, always do this)
-            // This is now async and won't block
+            // Clean up old/stale WorkManager jobs (async, non-blocking)
             cleanupOldWorkManagerJobs()
-
-            // Initialize non-critical components in background with staggered delays
-            // to avoid resource contention
-            delay(300)
-
-            if (!startupConfig.skipNonEssentialInit) {
-                NotificationHelper.createNotificationChannels(this@App)
-            } else {
-                // Defer notification channel creation on low-memory devices
-                delay(startupConfig.deferFirebaseMs)
-                NotificationHelper.createNotificationChannels(this@App)
-            }
 
             // Initialize API config - this is essential but can wait for UI
             delay(300)
@@ -298,16 +292,14 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
             val schedulerDelay = if (isLowMemory) 2000L else 1500L
             delay(schedulerDelay)
 
-            // Initialize betting success checking system
+            // Initialize matchday accuracy checking system (KEEP policy avoids resetting schedules on wakeups)
             bettingSuccessScheduler.initialize()
             delay(200)
 
-            // Initialize real-time result monitoring system
-            realTimeResultMonitor.startMonitoring()
-            Timber.d("Real-time result monitoring initialized${if (isLowMemory) " (deferred for low-memory device)" else ""}")
-            delay(200)
+            // Note: realTimeResultMonitor is started in onActivityStarted() (foreground only)
+            // so silent background FCM wakeups do not fire competing accuracy reports alongside scheduled pushes.
 
-            // Schedule daily reminder notifications using AlarmManager (exact timing)
+            // Schedule daily reminder notifications using AlarmManager (exact timing with Doze-safe fallback)
             dailyReminderAlarmScheduler.scheduleDailyReminders()
             Timber.d("Daily reminder alarm scheduler initialized${if (isLowMemory) " (deferred for low-memory device)" else ""}")
 
@@ -405,10 +397,9 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
         subscriptionRepository.initialize()
 
         // Observe changes and keep AdStateManager in sync
-        CoroutineScope(Dispatchers.Main).launch {
+        applicationScope.launch(Dispatchers.Main) {
             subscriptionRepository.isSubscribed.collect { isSubscribed ->
                 adStateManager.setSubscribed(isSubscribed)
-                subscriptionRepository.cacheSubscriptionStatus(isSubscribed)
                 Timber.d("Subscription status updated: $isSubscribed")
             }
         }
@@ -423,10 +414,9 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
             )
         // Set default values immediately to prevent crashes
         apiConfigProvider.updateConfig(defaultConfig)
-        Timber.d("Set default API config: $defaultConfig")
 
         // Then try to fetch from Firebase
-        CoroutineScope(Dispatchers.IO).launch {
+        applicationScope.launch(Dispatchers.IO) {
             Timber.d("Starting to fetch API config from Firebase...")
             firebaseRepository.getApiConfig().collect { result ->
                 result
@@ -827,11 +817,24 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
         // No specific action needed but must be implemented
     }
 
+    @Volatile
+    private var hasStartedForegroundMonitor = false
+
     override fun onActivityStarted(activity: Activity) {
         val isFirstLaunchCheck = isFirstLaunch()
 
         // Set current activity
         currentActivity = activity
+
+        // Start in-app result monitor only when user brings UI to foreground (never on background FCM wakeups)
+        if (!hasStartedForegroundMonitor) {
+            hasStartedForegroundMonitor = true
+            CoroutineScope(Dispatchers.IO).launch {
+                delay(2_000L)
+                realTimeResultMonitor.startMonitoring()
+                Timber.d("Real-time result monitoring started in foreground session")
+            }
+        }
         try {
             FirebaseCrashlytics.getInstance()
                 .log(
@@ -929,7 +932,7 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
         requestFcmTokenWithRetry()
 
         // Ensure topic subscriptions for existing users (runs regardless of token refresh)
-        CoroutineScope(Dispatchers.IO).launch {
+        applicationScope.launch(Dispatchers.IO) {
             try {
                 tokenRepository.subscribeToDefaultTopics()
                 Timber.d("FCM topic subscriptions ensured")
@@ -955,7 +958,7 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
             "Attempting to get FCM token (attempt ${attempt + 1}/$maxAttempts), delay: $delayMillis ms"
         )
 
-        CoroutineScope(Dispatchers.IO).launch {
+        applicationScope.launch(Dispatchers.IO) {
             try {
                 delay(delayMillis) // Wait before retry with exponential backoff
 
@@ -967,10 +970,10 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
                             if (task.isSuccessful) {
                                 // Got the token successfully
                                 val token = task.result
-                                Timber.d("FCM Token retrieved successfully: $token")
+                                Timber.d("FCM Token retrieved successfully")
 
                                 // Save the token to repository and subscribe to topics
-                                CoroutineScope(Dispatchers.IO).launch {
+                                applicationScope.launch(Dispatchers.IO) {
                                     tokenRepository.saveToken(token)
                                     // Subscribe to FCM topics for server-side notifications
                                     tokenRepository.subscribeToDefaultTopics()
@@ -1057,7 +1060,7 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
         Timber.w("Generating placeholder FCM token due to service unavailability")
         val placeholderToken = "placeholder-${UUID.randomUUID()}"
 
-        CoroutineScope(Dispatchers.IO).launch {
+        applicationScope.launch(Dispatchers.IO) {
             tokenRepository.saveToken(placeholderToken, isPlaceholder = true)
 
             // Schedule a retry after some time (15 minutes)

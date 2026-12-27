@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.soccertips.predictx.data.local.dao.FavoriteDao
 import com.soccertips.predictx.data.local.entities.FavoriteItem
 import com.soccertips.predictx.data.model.ServerResponse
+import com.soccertips.predictx.notification.NotificationScheduler
 import com.soccertips.predictx.repository.PredictionRepository
 import com.soccertips.predictx.ui.UiState
 import com.soccertips.predictx.utils.TimeZoneConverter
@@ -22,8 +23,13 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -31,8 +37,11 @@ import timber.log.Timber
 @HiltViewModel
 class ItemsListViewModel
 @Inject
-constructor(private val repository: PredictionRepository, private val favoriteDao: FavoriteDao) :
-        ViewModel() {
+constructor(
+        private val repository: PredictionRepository,
+        private val favoriteDao: FavoriteDao,
+        private val notificationScheduler: NotificationScheduler
+) : ViewModel() {
 
     // Cache for fetched data with timestamps
     private val maxCacheSize = 20
@@ -64,18 +73,12 @@ constructor(private val repository: PredictionRepository, private val favoriteDa
     private val _tomorrowHasItems = MutableStateFlow(false)
     val tomorrowHasItems: StateFlow<Boolean> = _tomorrowHasItems.asStateFlow()
 
-    // Cache of favorite fixture IDs for efficient lookups - reactively updated
-    private val _favoriteIds = MutableStateFlow<Set<String>>(emptySet())
-    val favoriteIds: StateFlow<Set<String>> = _favoriteIds.asStateFlow()
-
-    init {
-        // Observe favorites and update the cached set reactively
-        viewModelScope.launch {
-            favoriteDao.getAllFavoritesFlow().collect { favorites ->
-                _favoriteIds.value = favorites.map { it.fixtureId }.toSet()
-            }
-        }
-    }
+    // Cache of favorite fixture IDs for efficient lookups - mapped off main thread & deduplicated
+    val favoriteIds: StateFlow<Set<String>> = favoriteDao.getAllFavoritesFlow()
+        .map { favorites -> favorites.mapTo(HashSet(favorites.size)) { it.fixtureId } }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     companion object {
         private val DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd")
@@ -275,17 +278,16 @@ constructor(private val repository: PredictionRepository, private val favoriteDa
                     )
             if (isFavorite(item)) {
                 favoriteDao.deleteFavoriteItem(favoriteItem.fixtureId)
+                notificationScheduler.cancelNotification(favoriteItem.fixtureId)
             } else {
                 favoriteDao.insertFavoriteItem(favoriteItem)
-                /* _uiState.value = UiState.Success(
-                    (_uiState.value as? UiState.Success)?.data?.plus(item) ?: listOf(item)
-                )*/
+                notificationScheduler.scheduleAllForFavorite(favoriteItem)
             }
         }
     }
 
     // Check if an item is a favorite - non-blocking lookup from cached set
     fun isFavorite(item: ServerResponse): Boolean {
-        return item.fixtureId in _favoriteIds.value
+        return item.fixtureId in favoriteIds.value
     }
 }

@@ -58,6 +58,19 @@ class NotificationReceiver : BroadcastReceiver() {
     }
 
     private suspend fun showNotification(context: Context, item: FavoriteItem) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            Timber.w("POST_NOTIFICATIONS not granted; skipping match reminder for ${item.fixtureId}")
+            return
+        }
+
+        // Ensure notification channel exists even on cold-start AlarmManager wakeup
+        NotificationHelper.createNotificationChannels(context)
+
         val notificationManager = NotificationManagerCompat.from(context)
         val notificationBuilder = NotificationBuilder(context)
 

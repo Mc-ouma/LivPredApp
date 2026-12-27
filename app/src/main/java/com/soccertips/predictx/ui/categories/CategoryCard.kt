@@ -7,10 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -27,6 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -69,6 +70,7 @@ fun FeaturedCategoryHeroCard(
         BrandCopySanitizer.categorySubtitleTag(category.name, category.url)
     }
 
+    val edgeColor = VoltLime
     Surface(
         onClick = {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -79,120 +81,118 @@ fun FeaturedCategoryHeroCard(
         border = BorderStroke(1.dp, VoltLimeBorder),
         modifier = modifier.fillMaxWidth()
     ) {
-        Row(
+        // Draw stark 3dp Volt Lime left anchor edge in a single layout pass
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-        ) {
-            // Stark 3dp Volt Lime architectural left anchor edge
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .fillMaxHeight()
-                    .background(VoltLime)
-            )
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(VoltLimeSurface)
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        LivePulseSquare(color = VoltLime)
-                        Text(
-                            text = "01 // ${stringResource(R.string.featured_slate_tag)}",
-                            style = FultraMonoLabel,
-                            fontWeight = FontWeight.Bold,
-                            color = VoltLime
-                        )
-                    }
-                    Text(
-                        text = subtitleTag,
-                        style = FultraMonoLabel,
-                        color = SwissMuted
+                .drawBehind {
+                    drawRect(
+                        color = edgeColor,
+                        topLeft = Offset.Zero,
+                        size = Size(3.dp.toPx(), size.height)
                     )
                 }
-
-                HorizontalDivider(thickness = 1.dp, color = VoltLimeBorder)
-
+                .padding(start = 3.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(VoltLimeSurface)
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    LivePulseSquare(color = VoltLime)
+                    Text(
+                        text = "01 // ${stringResource(R.string.featured_slate_tag)}",
+                        style = FultraMonoLabel,
+                        fontWeight = FontWeight.Bold,
+                        color = VoltLime
+                    )
+                }
+                Text(
+                    text = subtitleTag,
+                    style = FultraMonoLabel,
+                    color = SwissMuted
+                )
+            }
+
+            HorizontalDivider(thickness = 1.dp, color = VoltLimeBorder)
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .background(VoltLimeSurface)
+                            .border(1.dp, VoltLimeBorder),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = category.iconResId),
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                            contentScale = ContentScale.Fit,
+                            colorFilter = ColorFilter.tint(VoltLime)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column {
+                        Text(
+                            text = cleanTitle,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = SwissWhite,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.brand_tagline),
+                            style = FultraMonoLabel,
+                            color = SwissMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .background(VoltLime)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .background(VoltLimeSurface)
-                                .border(1.dp, VoltLimeBorder),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Image(
-                                painter = painterResource(id = category.iconResId),
-                                contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                                contentScale = ContentScale.Fit,
-                                colorFilter = ColorFilter.tint(VoltLime)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column {
-                            Text(
-                                text = cleanTitle,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = SwissWhite,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = stringResource(R.string.brand_tagline),
-                                style = FultraMonoLabel,
-                                color = SwissMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .background(VoltLime)
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.open_slate_cta).uppercase(),
-                                style = FultraMonoLabel,
-                                fontWeight = FontWeight.Bold,
-                                color = OnVoltLime
-                            )
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = null,
-                                tint = OnVoltLime,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.open_slate_cta).uppercase(),
+                            style = FultraMonoLabel,
+                            fontWeight = FontWeight.Bold,
+                            color = OnVoltLime
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = OnVoltLime,
+                            modifier = Modifier.size(14.dp)
+                        )
                     }
                 }
             }

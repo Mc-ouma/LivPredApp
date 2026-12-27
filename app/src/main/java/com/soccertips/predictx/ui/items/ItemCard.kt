@@ -8,10 +8,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -29,11 +27,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -62,26 +62,35 @@ import com.soccertips.predictx.ui.theme.SwissSubtle
 import com.soccertips.predictx.ui.theme.SwissWhite
 import com.soccertips.predictx.ui.theme.VoltLime
 import com.soccertips.predictx.util.BrandCopySanitizer
-import com.soccertips.predictx.viewmodel.ItemsListViewModel
+
+private val LIVE_MATCH_STATUSES = setOf("1H", "2H", "HT", "ET", "P", "LIVE")
+private val SCORE_PATTERN = Regex("(\\d+\\s*-\\s*\\d+)")
 
 @Composable
 fun ItemCard(
     item: ServerResponse,
+    isFavorite: Boolean,
     onClick: () -> Unit,
     onFavoriteClick: (ServerResponse) -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: ItemsListViewModel
+    modifier: Modifier = Modifier
 ) {
-    val favoriteIds by viewModel.favoriteIds.collectAsState()
-    val isFavorite = item.fixtureId in favoriteIds
     val haptics = LocalHapticFeedback.current
 
-    val isLive = item.mStatus?.uppercase() in setOf("1H", "2H", "HT", "ET", "P", "LIVE")
+    val isLive = item.mStatus?.uppercase() in LIVE_MATCH_STATUSES
     val edgeColor = when {
         isLive -> VoltLime
         item.color == Color.Green -> VoltLime
         item.color == Color.Red -> SignalNegative
         else -> ObsidianHairlineStrong
+    }
+    val leagueName = remember(item.league) {
+        item.league?.substringBefore(",")?.takeIf { it.isNotBlank() }
+    } ?: stringResource(R.string.unknown)
+    val homeTeamDetails = remember(item.hLogoPath, item.homeTeam) {
+        TeamDetails(item.hLogoPath, item.homeTeam)
+    }
+    val awayTeamDetails = remember(item.aLogoPath, item.awayTeam) {
+        TeamDetails(item.aLogoPath, item.awayTeam)
     }
 
     Surface(
@@ -97,45 +106,41 @@ fun ItemCard(
         shape = MaterialTheme.shapes.small,
         border = BorderStroke(1.dp, if (isLive) VoltLime.copy(alpha = 0.55f) else ObsidianHairline)
     ) {
-        Row(
+        // Draw flat 3dp left status indicator edge in a single layout pass (avoids IntrinsicSize.Min double-measure)
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(IntrinsicSize.Min)
+                .drawBehind {
+                    drawRect(
+                        color = edgeColor,
+                        topLeft = Offset.Zero,
+                        size = Size(3.dp.toPx(), size.height)
+                    )
+                }
+                .padding(start = 3.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Flat 3dp left status indicator edge
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .fillMaxHeight()
-                    .background(edgeColor)
+            MatchHeader(
+                league = leagueName,
+                leagueLogo = item.leagueLogo,
+                date = item.mDate ?: stringResource(R.string.unknown),
+                isFavorite = isFavorite,
+                onFavoriteClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onFavoriteClick(item)
+                }
             )
 
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                MatchHeader(
-                    league = item.league?.split(",")?.firstOrNull() ?: stringResource(R.string.unknown),
-                    leagueLogo = item.leagueLogo,
-                    date = item.mDate ?: stringResource(R.string.unknown),
-                    isFavorite = isFavorite,
-                    onFavoriteClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onFavoriteClick(item)
-                    }
-                )
+            TeamsRow(
+                homeTeam = homeTeamDetails,
+                awayTeam = awayTeamDetails,
+                matchTime = item.mTime ?: stringResource(R.string.unknown),
+                score = item.result,
+                statusColor = item.color,
+                matchStatus = item.mStatus
+            )
 
-                TeamsRow(
-                    homeTeam = TeamDetails(item.hLogoPath, item.homeTeam),
-                    awayTeam = TeamDetails(item.aLogoPath, item.awayTeam),
-                    matchTime = item.mTime ?: stringResource(R.string.unknown),
-                    score = item.result,
-                    statusColor = item.color,
-                    matchStatus = item.mStatus
-                )
-
-                MatchStatusRow(pick = item.pick)
-            }
+            MatchStatusRow(pick = item.pick)
         }
     }
 }
@@ -206,22 +211,17 @@ fun TeamsRow(
     matchStatus: String?,
     statusColor: Color = Color.Unspecified
 ) {
-    val displayScore =
+    val displayScore = remember(score) {
         score?.let { rawScore ->
-            val parts = rawScore.split(":")
-            parts
-                .find { part ->
-                    val trimmed = part.trim()
-                    trimmed.matches(Regex(".*\\d+\\s*-\\s*\\d+.*"))
-                }
-                ?.let { scorePart ->
-                    val scoreMatch = Regex("(\\d+\\s*-\\s*\\d+)").find(scorePart.trim())
-                    scoreMatch?.value?.replace("-", ":")
+            rawScore.split(":")
+                .firstNotNullOfOrNull { part ->
+                    SCORE_PATTERN.find(part.trim())?.value?.replace("-", ":")
                 }
         } ?: "-"
+    }
 
     val hasValidScore = !score.isNullOrBlank() && score != "Unknown" && displayScore != "-"
-    val isLive = matchStatus?.uppercase() in setOf("1H", "2H", "HT", "ET", "P", "LIVE")
+    val isLive = matchStatus?.uppercase() in LIVE_MATCH_STATUSES
 
     Row(
         modifier = Modifier
@@ -402,4 +402,5 @@ fun MatchStatusRow(pick: String?) {
     }
 }
 
+@Immutable
 data class TeamDetails(val teamLogo: String?, val teamName: String?)

@@ -55,7 +55,7 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
                     "${item.homeTeam ?: "Unknown"} vs ${item.awayTeam ?: "Unknown"}"
                 )
                 .setContentText(context.getString(R.string.match_starts_in_15_minutes))
-                .setSmallIcon(R.drawable.launcher)
+                .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setLargeIcon(largeIcon ?: homeTeamLogo)
                 .setAutoCancel(true)
                 .setStyle(createBigTextStyle(item))
@@ -80,7 +80,7 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
                     "${item.homeTeam ?: "Unknown"} vs ${item.awayTeam ?: "Unknown"}"
                 )
                 .setContentText(context.getString(R.string.match_starts_in_15_minutes))
-                .setSmallIcon(R.drawable.launcher)
+                .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
@@ -99,7 +99,7 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
                     "${item.homeTeam ?: "Unknown"} vs ${item.awayTeam ?: "Unknown"}"
                 )
                 .setContentText(context.getString(R.string.match_starts_in_15_minutes))
-                .setSmallIcon(R.drawable.launcher)
+                .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
@@ -143,7 +143,7 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
             NotificationCompat.Builder(context, NotificationHelper.MATCH_UPDATES_CHANNEL_ID)
                 .setContentTitle("$homeTeam vs $awayTeam")
                 .setContentText(contentText)
-                .setSmallIcon(R.drawable.launcher)
+                .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setAutoCancel(true)
                 .setStyle(style)
                 .setContentIntent(createPendingIntent(fixture.fixture.id.toString()))
@@ -157,7 +157,7 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
             NotificationCompat.Builder(context, NotificationHelper.MATCH_UPDATES_CHANNEL_ID)
                 .setContentTitle(context.getString(R.string.match_update_title))
                 .setContentText(context.getString(R.string.match_update_fallback))
-                .setSmallIcon(R.drawable.launcher)
+                .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
@@ -185,7 +185,7 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
         return NotificationCompat.Builder(context, channelId)
             .setContentTitle(title)
             .setContentText(context.getString(R.string.matches_count, matchCount))
-            .setSmallIcon(R.drawable.launcher)
+            .setSmallIcon(R.drawable.ic_fultra_notification)
             .setGroup(groupKey)
             .setGroupSummary(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -276,7 +276,7 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
             val shareIntent = createShareIntent(shareText)
 
             NotificationCompat.Builder(context, NotificationHelper.BETTING_SUCCESS_CHANNEL_ID)
-                .setSmallIcon(R.drawable.launcher)
+                .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setContentTitle(title)
                 .setContentText(shortText)
                 .setStyle(bigTextStyle)
@@ -287,15 +287,15 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setColor(context.getColor(R.color.success_green))
-                .addAction(R.drawable.ic_visibility, "View Results", viewResultsIntent)
-                .addAction(R.drawable.ic_share, "Share Success", shareIntent)
-                .setLights(Color.GREEN, 1000, 1000)
+                .addAction(R.drawable.ic_visibility, context.getString(R.string.view_details), viewResultsIntent)
+                .addAction(R.drawable.ic_share, context.getString(R.string.share_success), shareIntent)
+                .setLights(0xFFC8FF00.toInt(), 1000, 1000)
                 .setVibrate(longArrayOf(0, 500, 200, 500))
         } catch (e: Exception) {
             Timber.e(e, "Failed to build betting success notification")
             // Create a simple fallback notification
             NotificationCompat.Builder(context, NotificationHelper.BETTING_SUCCESS_CHANNEL_ID)
-                .setSmallIcon(R.drawable.launcher)
+                .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setContentTitle(context.getString(R.string.perfect_betting_day))
                 .setContentText(
                     context.getString(
@@ -381,7 +381,7 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
         return try {
             val leagueInfo = item.league?.let { "League: $it" } ?: ""
             val matchTime = "Date: ${item.mDate ?: "TBD"} Time: ${item.mTime ?: "TBD"}"
-            val pickInfo = item.pick?.let { "Your Pick: $it" } ?: ""
+            val pickInfo = item.pick?.let { context.getString(R.string.your_pick_format, com.soccertips.predictx.util.BrandCopySanitizer.sanitizeOutlookValue(it)) } ?: ""
 
             NotificationCompat.BigTextStyle()
                 .setBigContentTitle(
@@ -492,9 +492,10 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
         return try {
             val intent =
                 Intent(context, MainActivity::class.java).apply {
-                    action = "com.soccertips.predictx.ACTION_VIEW_BETTING_SUCCESS"
-                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+                    action = MainActivity.ACTION_VIEW_MATCHDAY_REPORT
+                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
                     putExtra("fromNotification", true)
+                    putExtra("notificationType", "matchday_report")
                     putExtra("betting_date", date)
                     putExtra("category_url", categoryUrl)
                     putExtra("show_results", true)

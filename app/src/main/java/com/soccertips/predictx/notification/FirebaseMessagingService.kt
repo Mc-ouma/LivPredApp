@@ -59,7 +59,11 @@ class FirebaseMessagingService : FirebaseMessagingService() {
             val notificationType = remoteMessage.data["type"]
 
             when (notificationType) {
-                "all_matches_won" -> {
+                "all_matches_won",
+                "daily_results",
+                "missed_one",
+                "missed_two",
+                "matchday_accuracy" -> {
                     handleBettingSuccessNotification(
                         remoteMessage.data["title"] ?: getString(R.string.perfect_betting_day_fallback),
                         remoteMessage.data["body"] ?: getString(R.string.match_update_fallback),
@@ -154,48 +158,47 @@ class FirebaseMessagingService : FirebaseMessagingService() {
             "Betting Success - Date: $date, Matches: $matchCount, Wins: $winCount, Rate: $successRate%"
         )
 
-        // Skip if in-app notification already sent for this date/category
-        if (date.isNotEmpty() && bettingSuccessChecker.isDateAlreadyNotified(date)) {
-            Timber.d("Skipping FCM betting success notification - already notified for date: $date")
+        // Skip only if this specific (category, date) report was already shown
+        if (date.isNotEmpty() && bettingSuccessChecker.isCategoryDateAlreadyNotified(date, categoryUrl)) {
+            Timber.d("Skipping duplicate FCM accuracy report for category=$categoryUrl, date=$date")
             return
         }
 
-        // Mark this date as notified to prevent duplicate notifications from WorkManager fallback
+        // Mark this category + date as notified to prevent duplicate notifications from WorkManager fallback
         if (date.isNotEmpty()) {
             bettingSuccessChecker.markDateAsNotifiedFromFcm(date, categoryUrl)
         }
 
-        // Create enhanced intent for betting success
+        // Create intent for matchday report navigation (used by both body tap and View Details action)
         val intent =
             Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                action = "com.soccertips.predictx.ACTION_VIEW_BETTING_SUCCESS"
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                action = MainActivity.ACTION_VIEW_MATCHDAY_REPORT
                 putExtra("fromNotification", true)
-                putExtra("notificationType", "betting_success")
-
-                // Add all betting data
+                putExtra("notificationType", "matchday_report")
                 putExtra("betting_date", date)
+                putExtra("category_url", categoryUrl)
                 putExtra("match_count", matchCount)
                 putExtra("win_count", winCount)
                 putExtra("success_rate", successRate)
                 putExtra("matches_details", matches)
                 putExtra("summary", summary)
 
-                // Add any other data from the message
                 for ((key, value) in data) {
                     putExtra(key, value)
                 }
             }
 
+        val requestCode = "matchday_report_${categoryUrl}_$date".hashCode()
         val pendingIntent =
             PendingIntent.getActivity(
                 this,
-                System.currentTimeMillis().toInt(), // Unique request code
+                requestCode,
                 intent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
 
-        // Create expanded notification for betting success
+        // Create expanded notification for matchday accuracy report
         createBettingSuccessNotification(title, body, data, pendingIntent)
     }
 
@@ -219,21 +222,11 @@ class FirebaseMessagingService : FirebaseMessagingService() {
                 .setBigContentTitle(title ?: getString(R.string.perfect_betting_day_fallback))
                 .setSummaryText(getString(R.string.matches_won_summary, matchCount.toIntOrNull() ?: 0))
 
-        // Create action buttons
-        val viewDetailsIntent =
-            Intent(this, MainActivity::class.java).apply {
-                action = "com.soccertips.predictx.ACTION_VIEW_BETTING_HISTORY"
-                putExtra("filter_date", data["date"])
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            }
+        val categoryUrl = data["category_url"] ?: ""
+        val date = data["date"] ?: ""
 
-        val viewDetailsPendingIntent =
-            PendingIntent.getActivity(
-                this,
-                System.currentTimeMillis().toInt() + 1,
-                viewDetailsIntent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
+        // Reuse the working report deep-link PendingIntent for View Details too
+        val viewDetailsPendingIntent = pendingIntent
 
         val shareIntent =
             Intent().apply {
@@ -248,13 +241,13 @@ class FirebaseMessagingService : FirebaseMessagingService() {
         val sharePendingIntent =
             PendingIntent.getActivity(
                 this,
-                System.currentTimeMillis().toInt() + 2,
+                "share_report_${categoryUrl}_$date".hashCode(),
                 Intent.createChooser(shareIntent, getString(R.string.share_success)),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
 
         val notificationBuilder =
-            NotificationCompat.Builder(this, NotificationHelper.BETTING_SUCCESS_CHANNEL_ID)
+            NotificationCompat.Builder(this, NotificationHelper.MATCHDAY_ACCURACY_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setContentTitle(title)
                 .setContentText(body)
@@ -264,35 +257,31 @@ class FirebaseMessagingService : FirebaseMessagingService() {
                 .setContentIntent(pendingIntent)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
-                .setColor(
-                    ContextCompat.getColor(this, R.color.success_green)
-                ) // Add this color resource
+                .setColor(ContextCompat.getColor(this, R.color.success_green))
                 .addAction(
-                    R.drawable.ic_visibility, // Add appropriate icon
+                    R.drawable.ic_visibility,
                     getString(R.string.view_details),
                     viewDetailsPendingIntent
                 )
                 .addAction(
-                    R.drawable.ic_share, // Add appropriate icon
+                    R.drawable.ic_share,
                     getString(R.string.share),
                     sharePendingIntent
                 )
-                .setLights(Color.GREEN, 1000, 1000) // Green light for success
-                .setVibrate(longArrayOf(0, 500, 200, 500)) // Custom vibration pattern
+                .setLights(0xFFC8FF00.toInt(), 1000, 1000)
+                .setVibrate(longArrayOf(0, 500, 200, 500))
 
         val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-
-        // Use the centralized channel creation from NotificationHelper
-        // Note: Channels should already be created in App.onCreate()
-        // But we ensure it's created here as a fallback
         NotificationHelper.createNotificationChannels(this)
 
-        // Use a unique ID for betting success notifications
-        val notificationId = "betting_success_${data["date"]}".hashCode()
-        notificationManager.notify(notificationId, notificationBuilder.build())
-
-        // Log success for analytics
-        Timber.i("Betting success notification shown - Date: ${data["date"]}, Matches: $matchCount")
+        // Unique per (categoryUrl, date) so multiple categories on the same day don't overwrite each other
+        val notificationId = "matchday_report_${categoryUrl}_$date".hashCode()
+        try {
+            notificationManager.notify(notificationId, notificationBuilder.build())
+            Timber.i("Matchday accuracy report shown - Category: $categoryUrl, Date: $date, Matches: $matchCount")
+        } catch (e: SecurityException) {
+            Timber.w(e, "Notification permission not granted for matchday accuracy report")
+        }
     }
 
     // Keep your existing sendNotification method for other notifications
@@ -315,10 +304,11 @@ class FirebaseMessagingService : FirebaseMessagingService() {
                 }
             }
 
+        val requestCode = (fixtureId ?: System.currentTimeMillis().toString()).hashCode()
         val pendingIntent =
             PendingIntent.getActivity(
                 this,
-                0,
+                requestCode,
                 intent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
@@ -327,6 +317,7 @@ class FirebaseMessagingService : FirebaseMessagingService() {
         val notificationBuilder =
             NotificationCompat.Builder(this, NotificationHelper.FCM_DEFAULT_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_fultra_notification)
+                .setColor(ContextCompat.getColor(this, R.color.success_green))
                 .setContentTitle(title)
                 .setContentText(body)
                 .setAutoCancel(true)
@@ -336,14 +327,14 @@ class FirebaseMessagingService : FirebaseMessagingService() {
 
         val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
 
-        // Use the centralized channel creation from NotificationHelper
-        // Note: Channels should already be created in App.onCreate()
-        // But we ensure it's created here as a fallback
         NotificationHelper.createNotificationChannels(this)
 
-        // Use a unique ID for each notification
-        val notificationId = System.currentTimeMillis().toInt()
-        notificationManager.notify(notificationId, notificationBuilder.build())
+        val notificationId = if (!fixtureId.isNullOrBlank()) fixtureId.hashCode() else System.currentTimeMillis().toInt()
+        try {
+            notificationManager.notify(notificationId, notificationBuilder.build())
+        } catch (e: SecurityException) {
+            Timber.w(e, "Notification permission not granted for FCM notification")
+        }
     }
 
     /** Handle match result updates and trigger real-time monitoring */

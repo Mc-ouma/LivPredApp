@@ -1,8 +1,10 @@
 package com.soccertips.predictx.data.local.entities
 
+import androidx.compose.runtime.Immutable
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+@Immutable
 @Entity(tableName = "favorites")
 data class FavoriteItem(
     @PrimaryKey val fixtureId: String,

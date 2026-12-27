@@ -1,6 +1,5 @@
 package com.soccertips.predictx.ui.team
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,13 +17,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil.compose.rememberAsyncImagePainter
+import coil.compose.AsyncImage
 import com.soccertips.predictx.R
 import com.soccertips.predictx.data.model.team.squad.Player
 import com.soccertips.predictx.data.model.team.squad.Response
@@ -33,9 +33,11 @@ import com.soccertips.predictx.ui.theme.LocalCardElevation
 
 @Composable
 fun SquadScreen(squadResponse: List<Response>, lazyListState: LazyListState) {
-    val playersByPosition = squadResponse
-        .flatMap { it.players ?: emptyList() }
-        .groupBy { it.position ?: "Other" }
+    val playersByPosition = remember(squadResponse) {
+        squadResponse
+            .flatMap { it.players ?: emptyList() }
+            .groupBy { it.position ?: "Other" }
+    }
 
     // Scrollable Content
     LazyColumn(
@@ -60,7 +62,11 @@ fun SquadScreen(squadResponse: List<Response>, lazyListState: LazyListState) {
                 )
             }
 
-            items(players.size) { player -> PlayerItem(player = players[player]) }
+            items(
+                count = players.size,
+                key = { index -> "${position}_${players[index].id}_$index" },
+                contentType = { "squad_player" }
+            ) { index -> PlayerItem(player = players[index]) }
 
             item { Spacer(modifier = Modifier.height(8.dp)) }
         }
@@ -83,8 +89,8 @@ fun PlayerItem(player: Player) {
                 verticalAlignment = Alignment.CenterVertically
         ) {
             // Player Image
-            Image(
-                    painter = rememberAsyncImagePainter(player.photo),
+            AsyncImage(
+                    model = player.photo,
                     contentDescription = "Player Photo",
                     modifier = Modifier.size(48.dp).clip(CircleShape)
             )

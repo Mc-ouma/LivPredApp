@@ -44,7 +44,11 @@ fun FixturesScreen(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp)
     ) {
-        items(fixtures.size) { index ->
+        items(
+            count = fixtures.size,
+            key = { index -> fixtures[index].fixture.id },
+            contentType = { "team_fixture" }
+        ) { index ->
             if (index < fixtures.size) {
                 NextFixtureCard(
                     fixture = fixtures[index],

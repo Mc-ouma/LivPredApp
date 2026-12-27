@@ -1,7 +1,6 @@
 package com.soccertips.predictx.ui.fixturedetails.fixturedetailstab
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,7 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import coil.compose.rememberAsyncImagePainter
+import coil.compose.AsyncImage
 import com.soccertips.predictx.R
 import com.soccertips.predictx.data.model.headtohead.FixtureDetails
 import com.soccertips.predictx.data.model.headtohead.TeamInfo
@@ -65,7 +64,11 @@ fun FixtureHeadToHeadScreen(headToHead: List<FixtureDetails>, navController: Nav
                 )
             }
         } else {
-            items(headToHead) { fixture ->
+            items(
+                items = headToHead,
+                key = { it.fixture.id },
+                contentType = { "h2h_fixture" }
+            ) { fixture ->
                 FixtureCard(fixture = fixture, navController = navController)
             }
         }
@@ -98,8 +101,8 @@ fun FixtureCard(fixture: FixtureDetails, navController: NavController) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Image(
-                    painter = rememberAsyncImagePainter(model = fixture.league.logo),
+                AsyncImage(
+                    model = fixture.league.logo,
                     contentDescription = stringResource(R.string.league_logo),
                     modifier = Modifier.size(18.dp),
                 )
@@ -177,8 +180,8 @@ fun TeamSection(
         verticalArrangement = Arrangement.Center,
         modifier = modifier,
     ) {
-        Image(
-            painter = rememberAsyncImagePainter(model = team.logo),
+        AsyncImage(
+            model = team.logo,
             contentDescription = stringResource(R.string.team_logo_format, team.name),
             modifier = Modifier.size(32.dp),
         )

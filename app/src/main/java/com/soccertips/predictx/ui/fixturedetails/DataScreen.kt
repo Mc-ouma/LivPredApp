@@ -25,7 +25,7 @@ fun DataScreen(
     showFixtureScore: Boolean,
     viewModel: FixtureDetailsViewModel,
     sharedViewModel: SharedViewModel,
-    pages: Array<FixtureDetailsScreenPage>,
+    pages: List<FixtureDetailsScreenPage>,
     formState: UiState<List<SharedViewModel.FixtureWithType>>,
     fixtureDetails: ResponseData,
     navController: NavController

@@ -1,7 +1,9 @@
 package com.soccertips.predictx.data.model
 
+import androidx.compose.runtime.Immutable
 import com.soccertips.predictx.R
 
+@Immutable
 data class Category(
     val url: String,
     val name: String,

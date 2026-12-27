@@ -86,15 +86,19 @@ class DailyReminderReceiver : BroadcastReceiver() {
             )
         }
 
+        // Ensure notification channel exists even on cold-start broadcast wakeups
+        NotificationHelper.createNotificationChannels(context)
+
         val notification = NotificationCompat.Builder(context, NotificationHelper.DAILY_REMINDER_CHANNEL_ID)
-            .setSmallIcon(R.drawable.launcher)
+            .setSmallIcon(R.drawable.ic_fultra_notification)
+            .setColor(ContextCompat.getColor(context, R.color.success_green))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setPriority(NotificationCompat.PRIORITY_HIGH) // Higher priority to wake screen
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
-            .setDefaults(NotificationCompat.DEFAULT_ALL) // Sound, vibration, lights
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .build()
 
         try {

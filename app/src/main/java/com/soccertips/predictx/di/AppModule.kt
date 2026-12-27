@@ -153,7 +153,7 @@ object AppModule {
     @Singleton
     @Named("defaultOkHttpClient")
     fun provideDefaultOkHttpClient(
-        context: Context,
+        cache: Cache,
         loggingInterceptor: HttpLoggingInterceptor,
         @Named("cacheInterceptor") cacheInterceptor: Interceptor,
         @Named("offlineRequestInterceptor") offlineInterceptor: Interceptor,
@@ -165,7 +165,7 @@ object AppModule {
         return OkHttpClient.Builder()
             .connectionPool(connectionPool)
             .dns(fallbackDns) // Use custom DNS with fallback mechanism
-            .cache(provideCache(context))
+            .cache(cache)
             .addInterceptor(offlineInterceptor)
             .addInterceptor(dnsFailureInterceptor) // Add DNS failure handling
             .addInterceptor(socketTaggingInterceptor)
@@ -242,8 +242,6 @@ object AppModule {
         return Interceptor { chain ->
             val apiKey = apiConfigProvider.getApiKey()
             val apiHost = apiConfigProvider.getApiHost()
-
-            Timber.d("Using API Key: $apiKey, Host: $apiHost")
 
             val request =
                 chain.request()
@@ -503,6 +501,7 @@ object AppModule {
             .diskCachePolicy(CachePolicy.ENABLED)
             .memoryCachePolicy(CachePolicy.ENABLED)
             .allowRgb565(true) // Optimize bitmap memory footprint
+            .crossfade(150)
             .apply {
                 // Enable debug logging in debug builds
                 if (com.soccertips.predictx.BuildConfig.DEBUG) {

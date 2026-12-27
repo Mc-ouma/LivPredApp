@@ -83,7 +83,10 @@ fun LanguagePickerDialog(onDismiss: () -> Unit) {
                 },
                 text = {
                         LazyColumn {
-                                items(languages.size) { index ->
+                                items(
+                                        count = languages.size,
+                                        key = { index -> languages[index].code }
+                                ) { index ->
                                         val language = languages[index]
                                         val isSelected = selectedLanguage == language.code
 

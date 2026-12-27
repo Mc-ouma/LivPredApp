@@ -51,8 +51,6 @@ ApplicationExtension::class.java.cast(extensions.getByName("android")).apply {
         versionCode = 40
         versionName = "3.0.0"
 
-        buildConfigField("boolean", "DEBUG", "true")
-
         // Use API keys from dot.env file
         buildConfigField("String", "DEFAULT_API_KEY", "\"${dotEnvProps["API_KEY"] ?: ""}\"")
         buildConfigField("String", "DEFAULT_API_HOST", "\"${dotEnvProps["API_HOST"] ?: ""}\"")
@@ -92,8 +90,6 @@ ApplicationExtension::class.java.cast(extensions.getByName("android")).apply {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    composeOptions { kotlinCompilerExtensionVersion = "1.5.15" }
-
     packaging { resources { excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1") } }
     buildToolsVersion = "36.0.0"
 
@@ -105,7 +101,6 @@ ApplicationExtension::class.java.cast(extensions.getByName("android")).apply {
         disable += "NewApi"
         disable += "UnusedResources"
         disable += "InvalidPackage"
-        disable += "GradleDependency"
         baseline = file("lint-baseline.xml")
     }
 }
@@ -113,7 +108,7 @@ ApplicationExtension::class.java.cast(extensions.getByName("android")).apply {
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
-        freeCompilerArgs.addAll("-opt-in=kotlin.RequiresOptIn", "-opt-in=kotlin.Experimental")
+        freeCompilerArgs.addAll("-opt-in=kotlin.RequiresOptIn")
     }
 }
 
@@ -131,6 +126,7 @@ dependencies {
     implementation(libs.androidx.foundation.layout)
 
     implementation(libs.androidx.annotation)
+    implementation(libs.androidx.appcompat)
     implementation(libs.timber)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.activity.ktx)
@@ -149,23 +145,16 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx.v281)
     implementation(libs.kotlin.stdlib)
 
-    val composeBom = platform(libs.androidx.compose.bom)
     implementation(libs.androidx.activity.compose)
-    implementation(composeBom)
     implementation(libs.androidx.compose.material.iconsExtended)
     implementation(libs.androidx.compose.foundation.core)
     implementation(libs.androidx.compose.foundation.layout)
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.material3)
-    implementation(libs.androidx.material3.windowsizeclass)
-    implementation(libs.androidx.material3.adaptive.navigation.suite)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.runtimeCompose)
     implementation(libs.androidx.lifecycle.viewModelCompose)
-    implementation(libs.accompanist.appcompat.theme)
-    implementation(libs.accompanist.swiperefresh)
-    implementation(libs.accompanist.permissions)
 
     debugImplementation(libs.androidx.compose.ui.tooling.core)
 
@@ -178,11 +167,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
 
     implementation(libs.coil.kt.coil.compose.v240)
-    implementation(libs.androidx.compiler)
-
-    implementation(libs.sheets.m3)
-
-    implementation(libs.lottie.compose)
 
     // App update
     implementation(libs.app.update)
@@ -192,13 +176,8 @@ dependencies {
     implementation(libs.review)
     implementation(libs.review.ktx)
 
-    // shared elements
-    implementation(libs.accompanist.navigation.material)
-
-
     // Splash Screen
     implementation(libs.androidx.core.splashscreen)
-    implementation(libs.dotenv.kotlin)
 
     // Baseline Profile for faster cold starts
     implementation(libs.profileinstaller)

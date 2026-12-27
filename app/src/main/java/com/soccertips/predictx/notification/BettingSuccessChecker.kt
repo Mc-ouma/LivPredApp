@@ -32,6 +32,64 @@ constructor(
         private const val PREFS_NAME = "betting_success_checker"
         private const val LAST_CHECK_DATE_KEY = "last_check_date"
         private const val NOTIFIED_DATES_KEY = "notified_dates"
+        private const val MIN_PERFECT_MATCHES = 3
+
+        /**
+         * Pure evaluation function for a category's matches on a single date.
+         * Requires 100% of matches in the category to have final outcomes, zero misses,
+         * and at least [MIN_PERFECT_MATCHES] confirmed projections.
+         */
+        internal fun evaluateMatchResults(matches: List<ServerResponse>): BettingAnalysis {
+            val totalMatches = matches.size
+            var matchesWithResults = 0
+            var winningMatches = 0
+            var losingMatches = 0
+            val matchDetails = mutableListOf<String>()
+
+            for (match in matches) {
+                val result = match.result?.trim()
+                val hasResult = !result.isNullOrBlank() &&
+                    result != "-" &&
+                    result != "Unknown" &&
+                    result != "vs"
+
+                if (!hasResult) continue
+
+                val outcome = (match.outcome ?: "Unknown").trim().lowercase()
+                val outlook = com.soccertips.predictx.util.BrandCopySanitizer.sanitizeOutlookValue(match.pick)
+                val home = match.homeTeam ?: "Home"
+                val away = match.awayTeam ?: "Away"
+
+                when (outcome) {
+                    "win" -> {
+                        matchesWithResults++
+                        winningMatches++
+                        matchDetails.add("• $home vs $away  $result  [$outlook]")
+                    }
+
+                    "lose" -> {
+                        matchesWithResults++
+                        losingMatches++
+                        matchDetails.add("× $home vs $away  $result  [$outlook]")
+                    }
+                }
+            }
+
+            // Require EVERY match in the category to be finished before reporting 100% accuracy
+            val allMatchesCompleted = totalMatches > 0 && matchesWithResults == totalMatches
+            val allConfirmed = winningMatches > 0 && losingMatches == 0 && matchesWithResults == winningMatches
+            val successRate = if (matchesWithResults > 0) (winningMatches * 100) / matchesWithResults else 0
+
+            return BettingAnalysis(
+                totalMatches = totalMatches,
+                matchesWithResults = matchesWithResults,
+                winningMatches = winningMatches,
+                losingMatches = losingMatches,
+                successRate = successRate,
+                shouldSendCongratulations = allMatchesCompleted && allConfirmed && winningMatches >= MIN_PERFECT_MATCHES,
+                matchDetails = matchDetails
+            )
+        }
     }
 
     private val sharedPrefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -74,20 +132,16 @@ constructor(
             try {
                 val dateString = date.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
 
-                // Check if we've already notified for this date
-                val notifiedDates =
-                    sharedPrefs.getStringSet(NOTIFIED_DATES_KEY, emptySet()) ?: emptySet()
-                if (notifiedDates.contains(dateString)) {
-                    Timber.d("Already notified for date: $dateString, skipping check")
-                    return@withContext
-                }
-
                 // Get all available categories from Firebase
                 val categories = getAllCategoriesFromRepository()
                 val categoryResults = mutableListOf<CategoryResult>()
 
-                // Check each category individually for perfect results
+                // Check each category individually for perfect results (deduped per category + date)
                 for (category in categories) {
+                    if (isCategoryDateAlreadyNotified(dateString, category.url)) {
+                        Timber.d("Already notified for category ${category.url} on $dateString, skipping")
+                        continue
+                    }
                     try {
                         val categoryData = predictionRepository.getCategoryData(category.url)
 
@@ -130,8 +184,8 @@ constructor(
                 if (categoryResults.isNotEmpty()) {
                     for (categoryResult in categoryResults) {
                         sendCongratulationsNotification(categoryResult, dateString)
+                        markCategoryDateAsNotified("betting_success_${categoryResult.categoryUrl}_$dateString")
                     }
-                    markDateAsNotified(dateString)
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Error checking betting success for date: $date")
@@ -139,90 +193,28 @@ constructor(
         }
     }
 
-    /** Analyze match results to determine if congratulations should be sent */
+    /** Analyze match results to determine if a 100% accuracy report should be sent */
     private fun analyzeMatchResults(matches: List<ServerResponse>, date: String): BettingAnalysis {
-        val totalMatches = matches.size
-        var matchesWithResults = 0
-        var winningMatches = 0
-        var losingMatches = 0
-        val matchDetails = mutableListOf<String>()
-
-        for (match in matches) {
-            val hasResult =
-                !match.result.isNullOrBlank() &&
-                        match.result != "-" &&
-                        match.result != "Unknown" &&
-                        match.result != "vs"
-
-            if (hasResult) {
-                matchesWithResults++
-
-                // Use outcome directly from server
-                val outcome = (match.outcome ?: "Unknown").lowercase()
-
-                when (outcome) {
-                    "win" -> {
-                        winningMatches++
-                        matchDetails.add(
-                            "✅ ${match.homeTeam} vs ${match.awayTeam}: ${match.result} (${match.pick}) - ${match.outcome}"
-                        )
-                        Timber.d(
-                            "WIN: ${match.homeTeam} vs ${match.awayTeam} - Pick: ${match.pick}, Result: ${match.result}, Outcome: ${match.outcome}"
-                        )
-                    }
-
-                    "lose" -> {
-                        losingMatches++
-                        matchDetails.add(
-                            "❌ ${match.homeTeam} vs ${match.awayTeam}: ${match.result} (${match.pick}) - ${match.outcome}"
-                        )
-                        Timber.d(
-                            "LOSE: ${match.homeTeam} vs ${match.awayTeam} - Pick: ${match.pick}, Result: ${match.result}, Outcome: ${match.outcome}"
-                        )
-                    }
-
-                    else -> {
-                        // Treat unknown outcomes as not completed
-                        matchesWithResults--
-                        Timber.d(
-                            "UNKNOWN: ${match.homeTeam} vs ${match.awayTeam} - Pick: ${match.pick}, Result: ${match.result}, Outcome: ${match.outcome}"
-                        )
-                    }
-                }
-            }
-        }
-
-        val allMatchesCompleted =
-            matchesWithResults >= totalMatches * 0.8 // At least 80% have results
-        val allWins =
-            winningMatches > 0 && losingMatches == 0 && matchesWithResults == winningMatches
-        val successRate =
-            if (matchesWithResults > 0) (winningMatches * 100) / matchesWithResults else 0
-
+        val analysis = evaluateMatchResults(matches)
         Timber.d(
-            "Analysis for $date: Total=$totalMatches, WithResults=$matchesWithResults, Wins=$winningMatches, Losses=$losingMatches, Rate=$successRate%"
+            "Analysis for $date: Total=${analysis.totalMatches}, WithResults=${analysis.matchesWithResults}, Wins=${analysis.winningMatches}, Losses=${analysis.losingMatches}, Rate=${analysis.successRate}%"
         )
-
-        return BettingAnalysis(
-            totalMatches = totalMatches,
-            matchesWithResults = matchesWithResults,
-            winningMatches = winningMatches,
-            losingMatches = losingMatches,
-            successRate = successRate,
-            shouldSendCongratulations =
-                allMatchesCompleted && allWins && winningMatches >= 3, // At least 3 wins
-            matchDetails = matchDetails
-        )
+        return analysis
     }
 
-    /** Send congratulations notification for perfect betting day */
+    /** Send congratulations notification for perfect matchday accuracy */
     private fun sendCongratulationsNotification(categoryResult: CategoryResult, date: String) {
         try {
+            NotificationHelper.createNotificationChannels(context)
+            val cleanCategoryName =
+                com.soccertips.predictx.util.BrandCopySanitizer.sanitizeCategoryName(
+                    categoryResult.categoryName
+                )
             val notification =
                 notificationBuilder
                     .buildBettingSuccessNotification(
                         date = date,
-                        categoryName = categoryResult.categoryName,
+                        categoryName = cleanCategoryName,
                         categoryUrl = categoryResult.categoryUrl,
                         totalMatches = categoryResult.analysis.totalMatches,
                         winningMatches = categoryResult.analysis.winningMatches,
@@ -284,10 +276,24 @@ constructor(
      */
     fun markDateAsNotifiedFromFcm(date: String, categoryUrl: String? = null) {
         Timber.d("Marking date $date as notified from FCM (category: $categoryUrl)")
-        markDateAsNotified(date)
         if (!categoryUrl.isNullOrEmpty()) {
             markCategoryDateAsNotified("betting_success_${categoryUrl}_$date")
+        } else {
+            markDateAsNotified(date)
         }
+    }
+
+    /**
+     * Check if a specific (categoryUrl, date) report was already notified.
+     * Falls back to whole-date check when categoryUrl is blank.
+     */
+    fun isCategoryDateAlreadyNotified(date: String, categoryUrl: String?): Boolean {
+        val notifiedDates = sharedPrefs.getStringSet(NOTIFIED_DATES_KEY, emptySet()) ?: emptySet()
+        if (categoryUrl.isNullOrBlank()) {
+            return notifiedDates.contains(date)
+        }
+        return notifiedDates.contains("betting_success_${categoryUrl}_$date") ||
+            notifiedDates.contains(date)
     }
 
     /**

@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import coil.request.CachePolicy
@@ -104,11 +105,11 @@ fun FixtureDetailsScreen(
     sharedViewModel: SharedViewModel =
         hiltViewModel(LocalContext.current as ViewModelStoreOwner),
     viewModel: FixtureDetailsViewModel = hiltViewModel(),
-    pages: Array<FixtureDetailsScreenPage> = FixtureDetailsScreenPage.entries.toTypedArray(),
+    pages: List<FixtureDetailsScreenPage> = FixtureDetailsScreenPage.entries,
     context: Context = LocalContext.current,
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val formState by sharedViewModel.fixturesState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val formState by sharedViewModel.fixturesState.collectAsStateWithLifecycle()
 
     val onBackNavigate: () -> Unit = {
         navController.popBackStack()
@@ -309,7 +310,7 @@ fun FixtureTopBarContent(showFixtureScore: Boolean, fixtureDetails: ResponseData
 @Composable
 fun FixtureDetailsTabs(
     modifier: Modifier = Modifier,
-    pages: Array<FixtureDetailsScreenPage> = FixtureDetailsScreenPage.entries.toTypedArray(),
+    pages: List<FixtureDetailsScreenPage> = FixtureDetailsScreenPage.entries,
     fixtureDetails: ResponseData,
     viewModel: FixtureDetailsViewModel,
     sharedViewModel: SharedViewModel,
@@ -375,7 +376,7 @@ fun FixtureDetailsTabs(
             ) {
                 when (pages[pageIndex]) {
                     FixtureDetailsScreenPage.MATCH_DETAILS -> {
-                        val predictionsState by viewModel.predictionsState.collectAsState()
+                        val predictionsState by viewModel.predictionsState.collectAsStateWithLifecycle()
                         FixtureMatchDetailsTab(
                             formState = formState,
                             fixturePredictionsState = predictionsState,
@@ -389,7 +390,7 @@ fun FixtureDetailsTabs(
                     }
 
                     FixtureDetailsScreenPage.STATISTICS -> {
-                        val fixtureStatsState by viewModel.fixtureStatsState.collectAsState()
+                        val fixtureStatsState by viewModel.fixtureStatsState.collectAsStateWithLifecycle()
                         FixtureStatisticsTab(
                             fixtureStatsState = fixtureStatsState,
                             onRetry = { viewModel.fetchFixtureStats(fixtureId, homeTeamId, awayTeamId, context) }
@@ -397,7 +398,7 @@ fun FixtureDetailsTabs(
                     }
 
                     FixtureDetailsScreenPage.HEAD_TO_HEAD -> {
-                        val headToHeadState by viewModel.headToHeadState.collectAsState()
+                        val headToHeadState by viewModel.headToHeadState.collectAsStateWithLifecycle()
                         FixtureHeadToHeadTab(
                             headToHeadState = headToHeadState,
                             navController = navController,
@@ -406,7 +407,7 @@ fun FixtureDetailsTabs(
                     }
 
                     FixtureDetailsScreenPage.LINEUPS -> {
-                        val lineupsState by viewModel.lineupsState.collectAsState()
+                        val lineupsState by viewModel.lineupsState.collectAsStateWithLifecycle()
                         FixtureLineupsTab(
                             lineupsState = lineupsState,
                             onRetry = { viewModel.fetchLineups(fixtureId, context, forceRefresh = true) }
@@ -414,7 +415,7 @@ fun FixtureDetailsTabs(
                     }
 
                     FixtureDetailsScreenPage.STANDINGS -> {
-                        val standingsState by sharedViewModel.standingsState.collectAsState()
+                        val standingsState by sharedViewModel.standingsState.collectAsStateWithLifecycle()
                         FixtureStandingsTab(
                             standingsState = standingsState,
                             fixtureDetails = fixtureDetails,
@@ -423,7 +424,7 @@ fun FixtureDetailsTabs(
                     }
 
                     FixtureDetailsScreenPage.SUMMARY -> {
-                        val fixtureEventsState by viewModel.fixtureEventsState.collectAsState()
+                        val fixtureEventsState by viewModel.fixtureEventsState.collectAsStateWithLifecycle()
                         FixtureSummaryTab(
                             fixtureEventsState = fixtureEventsState,
                             fixtureDetails = fixtureDetails,

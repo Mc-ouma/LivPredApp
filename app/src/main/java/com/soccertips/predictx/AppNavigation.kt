@@ -42,6 +42,7 @@ import com.soccertips.predictx.ui.fixturedetails.FixtureDetailsScreen
 import com.soccertips.predictx.ui.items.ItemsListScreen
 import com.soccertips.predictx.ui.subscription.SubscriptionScreen
 import com.soccertips.predictx.ui.team.TeamScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.soccertips.predictx.viewmodel.CategoriesViewModel
 import com.soccertips.predictx.viewmodel.SharedViewModel
 import java.net.URLDecoder
@@ -51,10 +52,12 @@ import java.net.URLDecoder
 fun AppNavigation(
     fixtureId: String? = null,
     forceNavigate: Boolean = false,
+    pendingReportNav: MainActivity.PendingReportNavigation? = null,
+    onReportNavConsumed: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val categoriesViewModel: CategoriesViewModel = hiltViewModel()
-    val uiState by categoriesViewModel.uiState.collectAsState()
+    val uiState by categoriesViewModel.uiState.collectAsStateWithLifecycle()
     val sharedViewModel: SharedViewModel = hiltViewModel()
     val context = LocalContext.current
 
@@ -77,38 +80,31 @@ fun AppNavigation(
     // If there's a pending navigation, use it; otherwise use the provided fixture ID
     val targetFixtureId = remember { mutableStateOf(pendingFixtureId.value ?: fixtureId) }
 
-    // UI error handling
+    // UI error handling — Swiss flat dialog without promotional redirects
     if (uiState is UiState.Error) {
         val errorMessage = (uiState as UiState.Error).message
         AlertDialog(
             onDismissRequest = { categoriesViewModel.retryLoadCategories() },
-            title = { Text(stringResource(R.string.information)) },
-            text = { Text(errorMessage) },
+            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
+            shape = androidx.compose.material3.MaterialTheme.shapes.small,
+            title = {
+                Text(
+                    stringResource(R.string.information).uppercase(),
+                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium
+                )
+            },
+            text = {
+                Text(
+                    errorMessage,
+                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
+                )
+            },
             confirmButton = {
                 Button(
-                    onClick = {
-                        // Open Telegram channel
-                        val telegramUrl =
-                            "https://t.me/+SlbFLBrgmVJiMQiG" // Replace with your actual
-                        // channel
-                        val intent = Intent(Intent.ACTION_VIEW, telegramUrl.toUri())
-                        try {
-                            // Use a chooser to avoid SecurityException from apps with non-exported activities
-                            context.startActivity(Intent.createChooser(intent, null))
-                        } catch (e: Exception) {
-                            Toast.makeText(
-                                context,
-                                "Could not open link",
-                                Toast.LENGTH_SHORT
-                            )
-                                .show()
-                        }
-                    }
-                ) { Text(stringResource(R.string.join_our_telegram_channel)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { categoriesViewModel.retryLoadCategories() }) {
-                    Text(stringResource(R.string.retry))
+                    onClick = { categoriesViewModel.retryLoadCategories() },
+                    shape = androidx.compose.material3.MaterialTheme.shapes.small
+                ) {
+                    Text(stringResource(R.string.retry).uppercase())
                 }
             }
         )
@@ -285,36 +281,32 @@ fun AppNavigation(
         }
     }
 
-    // Handle category navigation from betting success notification
-    LaunchedEffect(pendingFromBettingSuccess.value) {
-        if (pendingFromBettingSuccess.value && !pendingCategoryUrl.value.isNullOrEmpty()) {
-            val categoryUrlToNavigate = pendingCategoryUrl.value!!
+    // Handle matchday accuracy report navigation AFTER splash completes (supports both cold start & warm tap)
+    LaunchedEffect(sharedViewModel.isSplashCompleted, pendingReportNav, pendingFromBettingSuccess.value) {
+        if (!sharedViewModel.isSplashCompleted) return@LaunchedEffect
 
-            // Encode the URL for navigation
+        val categoryUrlToNavigate = pendingReportNav?.categoryUrl?.takeIf { it.isNotBlank() }
+            ?: if (pendingFromBettingSuccess.value) pendingCategoryUrl.value else null
+
+        if (!categoryUrlToNavigate.isNullOrEmpty()) {
             val encodedUrl = java.net.URLEncoder.encode(categoryUrlToNavigate, "UTF-8")
             val targetRoute = Routes.ItemsList.createRoute(encodedUrl)
 
-            // Make sure we're not already on this screen
             if (navController.currentDestination?.route != targetRoute) {
-                // First navigate to Home to set it as the back destination
                 navController.navigate(Routes.Home.route) {
-                    // Clear the back stack
                     popUpTo(navController.graph.id) { inclusive = true }
                     launchSingleTop = true
                 }
-
-                // Then navigate to ItemsList for the specific category
                 navController.navigate(targetRoute) { launchSingleTop = true }
-
-                // Clear any pending category navigation
-                activity.sharedPrefs.edit {
-                    remove("pending_navigation_category_url")
-                    remove("pending_navigation_date")
-                    remove("pending_navigation_from_betting_success")
-                }
-                pendingCategoryUrl.value = null
-                pendingFromBettingSuccess.value = false
             }
+
+            activity.sharedPrefs.edit {
+                remove("pending_navigation_category_url")
+                remove("pending_navigation_from_betting_success")
+            }
+            pendingCategoryUrl.value = null
+            pendingFromBettingSuccess.value = false
+            onReportNavConsumed()
         }
     }
 }

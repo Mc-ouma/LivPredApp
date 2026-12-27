@@ -93,6 +93,7 @@ fun PredictXTheme(
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val fultraColors = if (darkTheme) DarkFultraColors else LightFultraColors
+    val fultraLayout = rememberFultraLayout()
 
     val cardColors = CardDefaults.cardColors(
         containerColor = colorScheme.surface,
@@ -127,6 +128,7 @@ fun PredictXTheme(
         content = {
             CompositionLocalProvider(
                 LocalFultraColors provides fultraColors,
+                LocalFultraLayout provides fultraLayout,
                 LocalCardColors provides cardColors,
                 LocalCardElevation provides cardElevation,
                 LocalCardBorder provides cardBorder,

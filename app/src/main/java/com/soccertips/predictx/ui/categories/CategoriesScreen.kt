@@ -195,9 +195,11 @@ fun CategoriesContent(
             .uppercase(Locale.getDefault())
     }
 
+    val layout = com.soccertips.predictx.ui.theme.LocalFultraLayout.current
+
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+        columns = GridCells.Fixed(layout.categoryGridColumns),
+        contentPadding = PaddingValues(horizontal = layout.horizontalPadding, vertical = 16.dp),
         modifier = modifier
             .fillMaxSize()
             .background(ObsidianVoid),

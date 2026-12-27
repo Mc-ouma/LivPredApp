@@ -246,6 +246,17 @@ class FirebaseMessagingService : FirebaseMessagingService() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
 
+        val wearableExtender = NotificationCompat.WearableExtender()
+            .setBridgeTag("fultra_matchday_report")
+            .setHintContentIntentLaunchesActivity(true)
+            .addAction(
+                NotificationCompat.Action.Builder(
+                    R.drawable.ic_visibility,
+                    getString(R.string.view_details),
+                    viewDetailsPendingIntent
+                ).build()
+            )
+
         val notificationBuilder =
             NotificationCompat.Builder(this, NotificationHelper.MATCHDAY_ACCURACY_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_fultra_notification)
@@ -270,6 +281,7 @@ class FirebaseMessagingService : FirebaseMessagingService() {
                 )
                 .setLights(0xFFC8FF00.toInt(), 1000, 1000)
                 .setVibrate(longArrayOf(0, 500, 200, 500))
+                .extend(wearableExtender)
 
         val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         NotificationHelper.createNotificationChannels(this)

@@ -197,9 +197,11 @@ fun CategoriesSkeletonGrid(modifier: Modifier = Modifier) {
     )
     val blockColor = ObsidianSurfaceHigh.copy(alpha = pulse)
 
+    val layout = com.soccertips.predictx.ui.theme.LocalFultraLayout.current
+
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        contentPadding = PaddingValues(16.dp),
+        columns = GridCells.Fixed(layout.categoryGridColumns),
+        contentPadding = PaddingValues(horizontal = layout.horizontalPadding, vertical = 16.dp),
         modifier = modifier
             .fillMaxSize()
             .background(ObsidianVoid),

@@ -26,13 +26,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -150,19 +151,20 @@ fun BannerAdView(
     val context = LocalContext.current
 
     val app = context.applicationContext as? com.soccertips.predictx.App
-    val isMobileAdsInitialized = app?.isMobileAdsInitialized?.collectAsState()?.value ?: false
+    val isMobileAdsInitialized = app?.isMobileAdsInitialized?.collectAsStateWithLifecycle()?.value ?: false
     if (!isMobileAdsInitialized) return
 
-    val adStateManager = remember(app) { app?.adStateManagerProvider() }
+    val adStateManager = remember(app) { app.adStateManagerProvider() }
     val activity = context.findActivity()
     val configuration = LocalConfiguration.current
-    val screenWidthDp = configuration.screenWidthDp
+    // Cap banner width to standard leaderboard on tablets/XR so ads never overflow or stretch
+    val bannerWidthDp = configuration.screenWidthDp.coerceAtMost(728)
     // Key on adUnitId so state resets if the ID changes
-    var adFailed by remember(adUnitId) { mutableStateOf(false) }
+    var adFailed by remember(adUnitId, bannerWidthDp) { mutableStateOf(false) }
     var adViewRef by remember { mutableStateOf<AdView?>(null) }
 
-    val adSize = remember(screenWidthDp) {
-        AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, screenWidthDp)
+    val adSize = remember(bannerWidthDp) {
+        AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, bannerWidthDp)
     }
 
     // Retry after a delay when the banner fails, so it recovers when network returns
@@ -173,7 +175,7 @@ fun BannerAdView(
         }
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(adUnitId, adSize) {
         onDispose {
             try {
                 adViewRef?.let { view ->
@@ -191,6 +193,7 @@ fun BannerAdView(
     if (adFailed && onUpgradeClick != null) {
         UpgradePromptBanner(modifier = modifier, onUpgradeClick = onUpgradeClick)
     } else {
+        key(adUnitId, adSize) {
         AndroidView(
             modifier =
                 modifier
@@ -222,6 +225,7 @@ fun BannerAdView(
                 adViewRef = view
             }
         )
+        }
     }
 }
 
@@ -236,7 +240,7 @@ fun BannerAdView(
 @Composable
 fun CollapsibleBannerAdView(
     modifier: Modifier = Modifier,
-    adUnitId: String = stringResource(R.string.banner_id),
+    adUnitId: String = stringResource(R.string.collapsible_banner_id),
     collapsiblePosition: String = "bottom",
     onUpgradeClick: (() -> Unit)? = null
 ) {
@@ -244,20 +248,20 @@ fun CollapsibleBannerAdView(
     val context = LocalContext.current
 
     val app = context.applicationContext as? com.soccertips.predictx.App
-    val isMobileAdsInitialized = app?.isMobileAdsInitialized?.collectAsState()?.value ?: false
+    val isMobileAdsInitialized = app?.isMobileAdsInitialized?.collectAsStateWithLifecycle()?.value ?: false
     if (!isMobileAdsInitialized) return
 
-    val adStateManager = remember(app) { app?.adStateManagerProvider() }
+    val adStateManager = remember(app) { app.adStateManagerProvider() }
     val activity = context.findActivity()
 
     val configuration = LocalConfiguration.current
-    val screenWidthDp = configuration.screenWidthDp
+    val bannerWidthDp = configuration.screenWidthDp.coerceAtMost(728)
 
-    var adFailed by remember(adUnitId) { mutableStateOf(false) }
+    var adFailed by remember(adUnitId, bannerWidthDp) { mutableStateOf(false) }
     var adViewRef by remember { mutableStateOf<AdView?>(null) }
 
-    val adSize = remember(screenWidthDp) {
-        AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, screenWidthDp)
+    val adSize = remember(bannerWidthDp) {
+        AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, bannerWidthDp)
     }
 
     // Retry after a delay when the banner fails, so it recovers when network returns
@@ -268,7 +272,7 @@ fun CollapsibleBannerAdView(
         }
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(adUnitId, adSize) {
         onDispose {
             try {
                 adViewRef?.let { view ->
@@ -289,6 +293,7 @@ fun CollapsibleBannerAdView(
         }
 
         else -> {
+            key(adUnitId, adSize) {
             AndroidView(
                 modifier = modifier
                     .fillMaxWidth()
@@ -329,6 +334,7 @@ fun CollapsibleBannerAdView(
                     adViewRef = view
                 }
             )
+            }
         }
     }
 }

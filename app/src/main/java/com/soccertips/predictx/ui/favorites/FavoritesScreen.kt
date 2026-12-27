@@ -27,6 +27,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -234,6 +238,101 @@ fun FavoritesList(
 ) {
     val removedMessage = stringResource(R.string.removed_from_favorites)
     val undoLabel = stringResource(R.string.undo)
+    val layout = com.soccertips.predictx.ui.theme.LocalFultraLayout.current
+
+    if (layout.matchGridColumns > 1) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(layout.matchGridColumns),
+            contentPadding = PaddingValues(
+                start = layout.horizontalPadding - 16.dp,
+                end = layout.horizontalPadding - 16.dp,
+                top = 12.dp,
+                bottom = 16.dp
+            ),
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            item(key = "saved_header", span = { GridItemSpan(maxLineSpan) }) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(modifier = Modifier.size(6.dp).background(VoltLime))
+                            Text(
+                                text = stringResource(R.string.saved_header_label),
+                                style = FultraMonoLabel,
+                                color = SwissWhite
+                            )
+                            Text(
+                                text = "[${favoriteItems.size.toString().padStart(2, '0')}]",
+                                style = FultraMonoLabel,
+                                color = VoltLime
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .background(com.soccertips.predictx.ui.theme.VoltLimeSurface)
+                                .border(1.dp, com.soccertips.predictx.ui.theme.VoltLimeBorder)
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.reminder_active_tag),
+                                style = FultraMonoLabel,
+                                color = VoltLime
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
+                }
+            }
+
+            gridItems(items = favoriteItems, key = { item -> item.fixtureId }) { item ->
+                var isItemVisible by remember { mutableStateOf(true) }
+                AnimatedVisibility(
+                    visible = isItemVisible,
+                    enter = fadeIn(),
+                    exit = slideOutHorizontally(
+                        targetOffsetX = { -it },
+                        animationSpec = tween(250)
+                    ) + fadeOut(animationSpec = tween(250)),
+                ) {
+                    FavoriteItemCard(
+                        item = item,
+                        onFavoriteClick = { favoriteItem ->
+                            viewModel.removeFromFavorites(favoriteItem)
+                            viewModel.showSnackbar(
+                                message = removedMessage,
+                                actionLabel = undoLabel,
+                                onActionPerformed = {
+                                    viewModel.restoreFavorites(favoriteItem)
+                                    isItemVisible = true
+                                }
+                            )
+                            isItemVisible = false
+                        },
+                        isFavorite = true,
+                        onClick = {
+                            navController.navigate(
+                                Routes.FixtureDetails.createRoute(item.fixtureId)
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        return
+    }
 
     LazyColumn(
         state = listState,

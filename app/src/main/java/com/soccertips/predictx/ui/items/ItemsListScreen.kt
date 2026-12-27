@@ -20,6 +20,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -387,7 +391,160 @@ fun ItemsListScreen(
                                 }
 
                                 val showNativeAd = filteredItems.size >= 6 && searchQuery.isBlank()
+                                val layout = com.soccertips.predictx.ui.theme.LocalFultraLayout.current
 
+                                if (layout.matchGridColumns > 1) {
+                                    // Adaptive multi-column match grid for unfolded foldables, tablets & Android XR
+                                    LazyVerticalGrid(
+                                        columns = GridCells.Fixed(layout.matchGridColumns),
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(
+                                            start = layout.horizontalPadding - 16.dp,
+                                            end = layout.horizontalPadding - 16.dp,
+                                            top = 12.dp,
+                                            bottom = 20.dp
+                                        ),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(0.dp),
+                                    ) {
+                                        item(key = "telemetry_strip", span = { GridItemSpan(maxLineSpan) }) {
+                                            Column {
+                                                SwissTelemetryStrip(
+                                                    metrics = listOf(
+                                                        stringResource(R.string.filter_all) to allItems.size.toString().padStart(2, '0'),
+                                                        stringResource(R.string.filter_live) to liveCount.toString().padStart(2, '0'),
+                                                        stringResource(R.string.filter_upcoming) to upcomingCount.toString().padStart(2, '0'),
+                                                        stringResource(R.string.filter_final) to finalCount.toString().padStart(2, '0'),
+                                                    ),
+                                                    highlightIndex = if (liveCount > 0) 1 else 0,
+                                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                                )
+                                                Spacer(modifier = Modifier.height(10.dp))
+                                            }
+                                        }
+
+                                        item(key = "search_and_filters", span = { GridItemSpan(maxLineSpan) }) {
+                                            Column(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                SwissSearchBar(
+                                                    query = searchQuery,
+                                                    onQueryChange = { searchQuery = it },
+                                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                                )
+                                                LazyRow(
+                                                    contentPadding = PaddingValues(horizontal = 16.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    item {
+                                                        SwissFilterChip(
+                                                            label = stringResource(R.string.filter_all),
+                                                            count = allItems.size,
+                                                            selected = activeFilter == MatchListFilter.ALL,
+                                                            onClick = { activeFilter = MatchListFilter.ALL }
+                                                        )
+                                                    }
+                                                    if (liveCount > 0) {
+                                                        item {
+                                                            SwissFilterChip(
+                                                                label = stringResource(R.string.filter_live),
+                                                                count = liveCount,
+                                                                selected = activeFilter == MatchListFilter.LIVE,
+                                                                onClick = { activeFilter = MatchListFilter.LIVE }
+                                                            )
+                                                        }
+                                                    }
+                                                    if (upcomingCount > 0) {
+                                                        item {
+                                                            SwissFilterChip(
+                                                                label = stringResource(R.string.filter_upcoming),
+                                                                count = upcomingCount,
+                                                                selected = activeFilter == MatchListFilter.UPCOMING,
+                                                                onClick = { activeFilter = MatchListFilter.UPCOMING }
+                                                            )
+                                                        }
+                                                    }
+                                                    if (finalCount > 0) {
+                                                        item {
+                                                            SwissFilterChip(
+                                                                label = stringResource(R.string.filter_final),
+                                                                count = finalCount,
+                                                                selected = activeFilter == MatchListFilter.FINAL,
+                                                                onClick = { activeFilter = MatchListFilter.FINAL }
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                                Spacer(modifier = Modifier.height(4.dp))
+                                            }
+                                        }
+
+                                        if (filteredItems.isEmpty()) {
+                                            item(key = "empty_filter", span = { GridItemSpan(maxLineSpan) }) {
+                                                Column(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(horizontal = 24.dp, vertical = 48.dp),
+                                                    horizontalAlignment = Alignment.CenterHorizontally
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(R.string.no_filter_matches),
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = SwissMuted,
+                                                        textAlign = TextAlign.Center
+                                                    )
+                                                    Spacer(modifier = Modifier.height(14.dp))
+                                                    Button(
+                                                        onClick = {
+                                                            searchQuery = ""
+                                                            activeFilter = MatchListFilter.ALL
+                                                        },
+                                                        shape = MaterialTheme.shapes.small,
+                                                        colors = ButtonDefaults.buttonColors(
+                                                            containerColor = VoltLime,
+                                                            contentColor = OnVoltLime
+                                                        )
+                                                    ) {
+                                                        Text(
+                                                            text = stringResource(R.string.clear_filter).uppercase(),
+                                                            style = FultraMonoLabel,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        } else {
+                                            gridItemsIndexed(
+                                                items = filteredItems,
+                                                key = { index, item ->
+                                                    item.fixtureId?.takeIf { it.isNotBlank() }
+                                                        ?: "${item.homeTeam}_${item.awayTeam}_$index"
+                                                },
+                                                contentType = { _, _ -> "match_card" }
+                                            ) { _, item ->
+                                                val isFavorite = item.fixtureId in favoriteIds
+                                                ItemCard(
+                                                    item = item,
+                                                    isFavorite = isFavorite,
+                                                    onClick = {
+                                                        val fixtureRoute = Routes.FixtureDetails.createRoute(
+                                                            item.fixtureId ?: ""
+                                                        )
+                                                        navController.navigate(fixtureRoute)
+                                                    },
+                                                    onFavoriteClick = { viewModel.toggleFavorite(it) }
+                                                )
+                                            }
+
+                                            if (showNativeAd) {
+                                                item(key = "grid_native_ad", span = { GridItemSpan(maxLineSpan) }) {
+                                                    NativeAdItem()
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else {
                                 LazyColumn(
                                     modifier = Modifier.fillMaxSize(),
                                     contentPadding = PaddingValues(top = 12.dp, bottom = 20.dp),
@@ -527,6 +684,7 @@ fun ItemsListScreen(
                                             }
                                         }
                                     }
+                                }
                                 }
                             }
                         }

@@ -65,6 +65,7 @@ import com.soccertips.predictx.ui.components.SwissPagerIndicatorRail
 import com.soccertips.predictx.ui.components.swissPagerPageTransition
 import com.soccertips.predictx.ui.favorites.FavoritesScreen
 import com.soccertips.predictx.ui.theme.FultraMonoLabel
+import com.soccertips.predictx.ui.theme.LocalFultraLayout
 import com.soccertips.predictx.ui.theme.ObsidianHairline
 import com.soccertips.predictx.ui.theme.ObsidianSurface
 import com.soccertips.predictx.ui.theme.ObsidianVoid
@@ -73,6 +74,7 @@ import com.soccertips.predictx.ui.theme.SwissMuted
 import com.soccertips.predictx.ui.theme.SwissSubtle
 import com.soccertips.predictx.ui.theme.SwissWhite
 import com.soccertips.predictx.ui.theme.VoltLime
+import com.soccertips.predictx.ui.theme.VoltLimeSurface
 import com.soccertips.predictx.viewmodel.FavoritesViewModel
 import com.soccertips.predictx.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
@@ -147,6 +149,8 @@ fun HomeScreen(navController: NavController) {
 
     PagerSettledHaptics(pagerState)
 
+    val layout = LocalFultraLayout.current
+
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = ObsidianVoid,
@@ -161,31 +165,48 @@ fun HomeScreen(navController: NavController) {
             )
         },
         bottomBar = {
-            SwissBottomNavBar(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(ObsidianSurface)
-                    .navigationBarsPadding(),
-                pagerState = pagerState,
-                onItemSelected = { index ->
-                    scope.launch { pagerState.animateScrollToPage(index) }
-                },
-                items = items
-            )
+            if (!layout.useNavigationRail) {
+                SwissBottomNavBar(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(ObsidianSurface)
+                        .navigationBarsPadding(),
+                    pagerState = pagerState,
+                    onItemSelected = { index ->
+                        scope.launch { pagerState.animateScrollToPage(index) }
+                    },
+                    items = items
+                )
+            }
         },
         content = { padding ->
-            HorizontalPager(
-                state = pagerState,
-                beyondViewportPageCount = 1,
-                modifier = Modifier.padding(padding)
-            ) { page ->
-                Box(modifier = Modifier.swissPagerPageTransition(pagerState, page, minAlpha = 0.65f)) {
-                    when (page) {
-                        0 -> CategoriesScreen(navController = navController)
-                        1 -> FavoritesScreen(
-                            navController = navController,
-                            onBrowseTips = { scope.launch { pagerState.animateScrollToPage(0) } }
-                        )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(padding)
+            ) {
+                if (layout.useNavigationRail) {
+                    SwissNavigationRail(
+                        pagerState = pagerState,
+                        onItemSelected = { index ->
+                            scope.launch { pagerState.animateScrollToPage(index) }
+                        },
+                        items = items
+                    )
+                }
+                HorizontalPager(
+                    state = pagerState,
+                    beyondViewportPageCount = 1,
+                    modifier = Modifier.weight(1f)
+                ) { page ->
+                    Box(modifier = Modifier.swissPagerPageTransition(pagerState, page, minAlpha = 0.65f)) {
+                        when (page) {
+                            0 -> CategoriesScreen(navController = navController)
+                            1 -> FavoritesScreen(
+                                navController = navController,
+                                onBrowseTips = { scope.launch { pagerState.animateScrollToPage(0) } }
+                            )
+                        }
                     }
                 }
             }
@@ -358,5 +379,107 @@ private fun SwissBottomNavBar(
                 }
             }
         }
+    }
+}
+
+/**
+ * Swiss Editorial vertical navigation rail for unfolded foldables, tablets, Chromebooks,
+ * and Android XR spatial panels (>= 600dp wide).
+ */
+@Composable
+private fun SwissNavigationRail(
+    pagerState: androidx.compose.foundation.pager.PagerState,
+    onItemSelected: (Int) -> Unit,
+    items: List<BottomNavScreens>,
+    modifier: Modifier = Modifier
+) {
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Row(
+        modifier = modifier
+            .fillMaxHeight()
+            .background(ObsidianSurface)
+    ) {
+        Column(
+            modifier = Modifier
+                .width(88.dp)
+                .fillMaxHeight()
+                .padding(vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items.forEachIndexed { index, item ->
+                val isSelected = pagerState.currentPage == index
+                val contentColor = if (isSelected) VoltLime else SwissSubtle
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(68.dp)
+                        .background(if (isSelected) VoltLimeSurface else Color.Transparent)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(color = VoltLime.copy(alpha = 0.15f)),
+                            onClick = {
+                                if (!isSelected) {
+                                    haptics.performHapticFeedback(
+                                        androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove
+                                    )
+                                }
+                                onItemSelected(index)
+                            }
+                        ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(3.dp)
+                            .fillMaxHeight()
+                            .background(if (isSelected) VoltLime else Color.Transparent)
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
+                            contentDescription = stringResource(item.title),
+                            tint = contentColor,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = stringResource(item.title).uppercase(),
+                            style = FultraMonoLabel.copy(
+                                fontSize = 9.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            ),
+                            color = contentColor
+                        )
+                        val count = item.badgeCount
+                        if (count != null && count > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .background(if (isSelected) VoltLime else ObsidianVoid)
+                                    .border(1.dp, if (isSelected) VoltLime else ObsidianHairline)
+                                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = count.toString().padStart(2, '0'),
+                                    style = FultraMonoLabel.copy(fontSize = 9.sp),
+                                    color = if (isSelected) OnVoltLime else SwissMuted
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .fillMaxHeight()
+                .background(ObsidianHairline)
+        )
     }
 }

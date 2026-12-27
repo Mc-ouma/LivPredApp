@@ -50,6 +50,18 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
 
             val largeIcon = createVersusIcon(homeTeamLogo, awayTeamLogo)
 
+            val pendingIntent = createPendingIntent(item)
+            val wearableExtender = NotificationCompat.WearableExtender()
+                .setBridgeTag("fultra_match_reminder")
+                .setHintContentIntentLaunchesActivity(true)
+                .addAction(
+                    NotificationCompat.Action.Builder(
+                        R.drawable.ic_view_match,
+                        context.getString(R.string.view_details),
+                        pendingIntent
+                    ).build()
+                )
+
             NotificationCompat.Builder(context, NotificationHelper.MATCH_REMINDER_CHANNEL_ID)
                 .setContentTitle(
                     "${item.homeTeam ?: "Unknown"} vs ${item.awayTeam ?: "Unknown"}"
@@ -59,7 +71,7 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
                 .setLargeIcon(largeIcon ?: homeTeamLogo)
                 .setAutoCancel(true)
                 .setStyle(createBigTextStyle(item))
-                .setContentIntent(createPendingIntent(item))
+                .setContentIntent(pendingIntent)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -68,8 +80,9 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
                 .addAction(
                     R.drawable.ic_view_match,
                     context.getString(R.string.view_details),
-                    createPendingIntent(item)
+                    pendingIntent
                 )
+                .extend(wearableExtender)
         } catch (e: TimeoutCancellationException) {
             Timber.w(
                 "Image loading timed out for fixture ${item.fixtureId}, creating fallback notification without images"
@@ -140,17 +153,30 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
                     .bigText("$contentText\n${getStatusDescription(matchStatus)}")
                     .setSummaryText(fixture.league.name)
 
+            val updatePendingIntent = createPendingIntent(fixture.fixture.id.toString())
+            val wearableExtender = NotificationCompat.WearableExtender()
+                .setBridgeTag("fultra_live_score")
+                .setHintContentIntentLaunchesActivity(true)
+                .addAction(
+                    NotificationCompat.Action.Builder(
+                        R.drawable.ic_view_match,
+                        context.getString(R.string.view_details),
+                        updatePendingIntent
+                    ).build()
+                )
+
             NotificationCompat.Builder(context, NotificationHelper.MATCH_UPDATES_CHANNEL_ID)
                 .setContentTitle("$homeTeam vs $awayTeam")
                 .setContentText(contentText)
                 .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setAutoCancel(true)
                 .setStyle(style)
-                .setContentIntent(createPendingIntent(fixture.fixture.id.toString()))
+                .setContentIntent(updatePendingIntent)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setGroup(GROUP_KEY_UPDATES)
+                .extend(wearableExtender)
         } catch (e: Exception) {
             Timber.e(e, "Failed to build match update notification, creating fallback")
             // Create a fallback notification with minimal data
@@ -275,6 +301,17 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
                 )
             val shareIntent = createShareIntent(shareText)
 
+            val wearableExtender = NotificationCompat.WearableExtender()
+                .setBridgeTag("fultra_matchday_report")
+                .setHintContentIntentLaunchesActivity(true)
+                .addAction(
+                    NotificationCompat.Action.Builder(
+                        R.drawable.ic_visibility,
+                        context.getString(R.string.view_details),
+                        viewResultsIntent
+                    ).build()
+                )
+
             NotificationCompat.Builder(context, NotificationHelper.BETTING_SUCCESS_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setContentTitle(title)
@@ -291,6 +328,7 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
                 .addAction(R.drawable.ic_share, context.getString(R.string.share_success), shareIntent)
                 .setLights(0xFFC8FF00.toInt(), 1000, 1000)
                 .setVibrate(longArrayOf(0, 500, 200, 500))
+                .extend(wearableExtender)
         } catch (e: Exception) {
             Timber.e(e, "Failed to build betting success notification")
             // Create a simple fallback notification

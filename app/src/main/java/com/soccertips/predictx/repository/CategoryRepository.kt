@@ -188,13 +188,14 @@ class CategoryRepository @Inject constructor(
  * DTO matching the Firebase Realtime Database / Remote Config structure.
  * Remote Config uses the same JSON format as Firebase: a map of category keys to objects.
  */
+@androidx.annotation.Keep
 private data class CategoryDto(
-    val id: String? = null,
-    val url: String = "",
-    val name: String = "",
-    val iconResId: String? = null,
-    val colorHex: String? = null,
-    val requiresRewardAd: Boolean = false
+    @com.google.gson.annotations.SerializedName("id") val id: String? = null,
+    @com.google.gson.annotations.SerializedName("url") val url: String = "",
+    @com.google.gson.annotations.SerializedName("name") val name: String = "",
+    @com.google.gson.annotations.SerializedName("iconResId") val iconResId: String? = null,
+    @com.google.gson.annotations.SerializedName("colorHex") val colorHex: String? = null,
+    @com.google.gson.annotations.SerializedName("requiresRewardAd") val requiresRewardAd: Boolean = false
 ) {
     fun toCategory(firebaseRepository: FirebaseRepository, key: String? = null): Category {
         val categoryId = key ?: id ?: ""

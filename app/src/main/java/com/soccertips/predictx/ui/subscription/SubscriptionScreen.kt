@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -123,27 +124,35 @@ fun SubscriptionScreen(
             }
         }
     ) { paddingValues ->
-        Column(
+        val layout = com.soccertips.predictx.ui.theme.LocalFultraLayout.current
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(paddingValues),
+            contentAlignment = Alignment.TopCenter
         ) {
-            if (isSubscribed) {
-                ActiveSubscriptionContent()
-            } else {
-                PaywallContent(
-                    plansState = plansState,
-                    onPurchase = { productDetails, offerToken ->
-                        activity?.let { act ->
-                            viewModel.purchaseSubscription(act, productDetails, offerToken)
-                        }
-                    },
-                    onRetry = { viewModel.retryLoadPlans() },
-                    onRestore = { viewModel.restorePurchases() }
-                )
+            Column(
+                modifier = Modifier
+                    .widthIn(max = layout.maxFocusedContentWidth)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = layout.horizontalPadding),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (isSubscribed) {
+                    ActiveSubscriptionContent()
+                } else {
+                    PaywallContent(
+                        plansState = plansState,
+                        onPurchase = { productDetails, offerToken ->
+                            activity?.let { act ->
+                                viewModel.purchaseSubscription(act, productDetails, offerToken)
+                            }
+                        },
+                        onRetry = { viewModel.retryLoadPlans() },
+                        onRestore = { viewModel.restorePurchases() }
+                    )
+                }
             }
         }
     }

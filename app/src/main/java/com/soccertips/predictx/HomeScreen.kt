@@ -24,8 +24,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.SportsSoccer
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -53,12 +55,14 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.soccertips.predictx.navigation.Routes
+import com.soccertips.predictx.ui.allgames.AllGamesScreen
 import com.soccertips.predictx.ui.categories.CategoriesScreen
 import com.soccertips.predictx.ui.components.PagerSettledHaptics
 import com.soccertips.predictx.ui.components.SwissPagerIndicatorRail
@@ -97,6 +101,16 @@ sealed class BottomNavScreens(
             null
         )
 
+    object AllGames :
+        BottomNavScreens(
+            "all_games",
+            R.string.all_games,
+            Icons.Filled.SportsSoccer,
+            Icons.Outlined.SportsSoccer,
+            false,
+            null
+        )
+
     data class Favorite(
         override val route: String = "favorites",
         @StringRes override val title: Int = R.string.saved,
@@ -122,6 +136,7 @@ fun HomeScreen(navController: NavController) {
     val items =
         listOf(
             BottomNavScreens.Categories,
+            BottomNavScreens.AllGames,
             BottomNavScreens.Favorite(badgeCount = favoriteCount),
         )
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -202,7 +217,11 @@ fun HomeScreen(navController: NavController) {
                     Box(modifier = Modifier.swissPagerPageTransition(pagerState, page, minAlpha = 0.65f)) {
                         when (page) {
                             0 -> CategoriesScreen(navController = navController)
-                            1 -> FavoritesScreen(
+                            1 -> AllGamesScreen(
+                                navController = navController,
+                                isVisible = pagerState.currentPage == 1
+                            )
+                            2 -> FavoritesScreen(
                                 navController = navController,
                                 onBrowseTips = { scope.launch { pagerState.animateScrollToPage(0) } }
                             )
@@ -222,10 +241,10 @@ fun HomeTopBar(
     scrollBehavior: TopAppBarScrollBehavior,
     navController: NavController? = null
 ) {
-    val sectionLabel = if (selectedItemIndex == 0) {
-        stringResource(R.string.categories).uppercase()
-    } else {
-        stringResource(R.string.saved).uppercase()
+    val sectionLabel = when (selectedItemIndex) {
+        0 -> stringResource(R.string.categories).uppercase()
+        1 -> stringResource(R.string.all_games).uppercase()
+        else -> stringResource(R.string.saved).uppercase()
     }
 
     Column(modifier = modifier.background(ObsidianVoid)) {
@@ -266,6 +285,9 @@ fun HomeTopBar(
                 Menu(
                     onNavigateToSubscription = navController?.let {
                         { it.navigate(Routes.Subscription.route) }
+                    },
+                    onNavigateToAbout = navController?.let {
+                        { it.navigate(Routes.About.route) }
                     }
                 )
             },
@@ -330,22 +352,27 @@ private fun SwissBottomNavBar(
                         )
                 ) {
                     Row(
-                        modifier = Modifier.align(Alignment.Center),
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Icon(
                             imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
                             contentDescription = stringResource(item.title),
                             tint = contentColor,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = stringResource(item.title).uppercase(),
                             style = FultraMonoLabel.copy(
+                                fontSize = 10.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             ),
-                            color = contentColor
+                            color = contentColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         val count = item.badgeCount
                         if (count != null && count > 0) {
@@ -356,12 +383,12 @@ private fun SwissBottomNavBar(
                                         1.dp,
                                         if (isSelected) VoltLime else ObsidianHairline
                                     )
-                                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                                    .padding(horizontal = 4.dp, vertical = 1.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = count.toString().padStart(2, '0'),
-                                    style = FultraMonoLabel.copy(fontSize = 10.sp),
+                                    style = FultraMonoLabel.copy(fontSize = 9.sp),
                                     color = if (isSelected) OnVoltLime else SwissMuted
                                 )
                             }
@@ -453,7 +480,9 @@ private fun SwissNavigationRail(
                                 fontSize = 9.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             ),
-                            color = contentColor
+                            color = contentColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         val count = item.badgeCount
                         if (count != null && count > 0) {

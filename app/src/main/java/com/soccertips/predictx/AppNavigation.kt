@@ -35,6 +35,7 @@ import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import com.soccertips.predictx.data.model.Category
 import com.soccertips.predictx.navigation.Routes
+import com.soccertips.predictx.ui.about.AboutScreen
 import com.soccertips.predictx.ui.UiState
 import com.soccertips.predictx.ui.categories.CategoriesScreen
 import com.soccertips.predictx.ui.favorites.FavoritesScreen
@@ -185,6 +186,9 @@ fun AppNavigation(
         }
         composable(Routes.Subscription.route) {
             SubscriptionScreen(navController = navController)
+        }
+        composable(Routes.About.route) {
+            AboutScreen(navController = navController)
         }
         composable(
             Routes.TeamDetails.route,

@@ -133,10 +133,17 @@ object AppModule {
             val request = chain.request()
             val response = chain.proceed(request)
             if (NetworkUtils.isOnline(context)) {
-                response.newBuilder()
-                    .removeHeader("Pragma")
-                    .header("Cache-Control", "public, max-age=$CACHE_MAX_AGE")
-                    .build()
+                val existingCacheControl = response.header("Cache-Control")
+                if (request.url.encodedPath.contains("all_games") && !existingCacheControl.isNullOrBlank()) {
+                    response.newBuilder()
+                        .removeHeader("Pragma")
+                        .build()
+                } else {
+                    response.newBuilder()
+                        .removeHeader("Pragma")
+                        .header("Cache-Control", "public, max-age=$CACHE_MAX_AGE")
+                        .build()
+                }
             } else {
                 response.newBuilder()
                     .removeHeader("Pragma")

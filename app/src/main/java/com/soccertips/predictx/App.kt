@@ -14,6 +14,8 @@ import com.google.android.libraries.ads.mobile.sdk.initialization.Initialization
 import com.google.android.ump.ConsentInformation
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.soccertips.predictx.admob.AppOpenAdManager
+import com.soccertips.predictx.admob.InterstitialAdManager
+import com.soccertips.predictx.admob.RewardedAdManager
 import com.soccertips.predictx.notification.NotificationHelper
 import com.soccertips.predictx.repository.PredictionRepository
 import com.soccertips.predictx.repository.PreloadRepository
@@ -64,6 +66,12 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
 
     @Inject
     lateinit var appOpenAdManager: AppOpenAdManager
+
+    @Inject
+    lateinit var interstitialAdManager: InterstitialAdManager
+
+    @Inject
+    lateinit var rewardedAdManager: RewardedAdManager
 
     @Inject
     lateinit var subscriptionRepository: com.soccertips.predictx.repository.SubscriptionRepository
@@ -396,10 +404,16 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
         // Initialize billing client to verify/refresh subscription status
         subscriptionRepository.initialize()
 
-        // Observe changes and keep AdStateManager in sync
+        // Observe changes and keep AdStateManager + preloaders in sync
         applicationScope.launch(Dispatchers.Main) {
             subscriptionRepository.isSubscribed.collect { isSubscribed ->
                 adStateManager.setSubscribed(isSubscribed)
+                if (isSubscribed) {
+                    appOpenAdManager.stopPreloading()
+                    interstitialAdManager.stopPreloading()
+                    rewardedAdManager.stopPreloading()
+                    com.soccertips.predictx.admob.clearNativeAdCache()
+                }
                 Timber.d("Subscription status updated: $isSubscribed")
             }
         }

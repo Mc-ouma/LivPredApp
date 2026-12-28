@@ -210,12 +210,20 @@ fun BannerAdView(
                         object : AdLoadCallback<BannerAd> {
                             override fun onAdLoaded(ad: BannerAd) {
                                 ad.setupBannerCallbacks(adStateManager, "Banner")
-                                activity?.let { registerBannerAd(ad, it) }
+                                this@apply.post {
+                                    if (adViewRef === this@apply &&
+                                        activity != null &&
+                                        !activity.isFinishing &&
+                                        !activity.isDestroyed
+                                    ) {
+                                        registerBannerAd(ad, activity)
+                                    }
+                                }
                             }
 
                             override fun onAdFailedToLoad(adError: LoadAdError) {
                                 Timber.e("Banner ad failed to load: ${adError.message}")
-                                adFailed = true
+                                this@apply.post { adFailed = true }
                             }
                         }
                     )
@@ -319,12 +327,20 @@ fun CollapsibleBannerAdView(
                                 override fun onAdLoaded(ad: BannerAd) {
                                     Timber.d("Collapsible banner loaded. isCollapsible=${ad.isCollapsible()}")
                                     ad.setupBannerCallbacks(adStateManager, "Collapsible banner")
-                                    activity?.let { registerBannerAd(ad, it) }
+                                    this@apply.post {
+                                        if (adViewRef === this@apply &&
+                                            activity != null &&
+                                            !activity.isFinishing &&
+                                            !activity.isDestroyed
+                                        ) {
+                                            registerBannerAd(ad, activity)
+                                        }
+                                    }
                                 }
 
                                 override fun onAdFailedToLoad(adError: LoadAdError) {
                                     Timber.e("Collapsible banner failed: ${adError.message}")
-                                    adFailed = true
+                                    this@apply.post { adFailed = true }
                                 }
                             }
                         )

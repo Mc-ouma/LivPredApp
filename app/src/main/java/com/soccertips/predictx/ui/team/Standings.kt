@@ -110,7 +110,7 @@ fun ModernGroupCard(groupName: String?, standings: List<TeamStanding>, highlight
             standings.forEachIndexed { index, teamStanding ->
                 ModernTeamRow(
                         teamStanding = teamStanding,
-                        isHighlighted = teamStanding.team.id == highlightedTeamId
+                        isHighlighted = teamStanding.team?.id == highlightedTeamId
                 )
 
                 if (index < standings.size - 1) {
@@ -248,7 +248,7 @@ fun ModernTeamRow(teamStanding: TeamStanding, isHighlighted: Boolean) {
         // Team Name and Description
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                    text = teamStanding.team.name ?: "",
+                    text = teamStanding.team?.name.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium,
                     fontSize = 14.sp,
                     fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.SemiBold,
@@ -267,10 +267,11 @@ fun ModernTeamRow(teamStanding: TeamStanding, isHighlighted: Boolean) {
         Spacer(modifier = Modifier.width(4.dp))
 
         // Statistics
-        StatCell(teamStanding.all.played.toString(), 28.dp)
-        StatCell(teamStanding.all.win.toString(), 28.dp, com.soccertips.predictx.ui.theme.SwissWhite)
-        StatCell(teamStanding.all.draw.toString(), 28.dp, com.soccertips.predictx.ui.theme.SwissMuted)
-        StatCell(teamStanding.all.lose.toString(), 28.dp, com.soccertips.predictx.ui.theme.SwissMuted)
+        val record = teamStanding.all
+        StatCell((record?.played ?: 0).toString(), 28.dp)
+        StatCell((record?.win ?: 0).toString(), 28.dp, com.soccertips.predictx.ui.theme.SwissWhite)
+        StatCell((record?.draw ?: 0).toString(), 28.dp, com.soccertips.predictx.ui.theme.SwissMuted)
+        StatCell((record?.lose ?: 0).toString(), 28.dp, com.soccertips.predictx.ui.theme.SwissMuted)
 
         // Goal Difference with indicator
         Box(modifier = Modifier.width(30.dp), contentAlignment = Alignment.Center) {

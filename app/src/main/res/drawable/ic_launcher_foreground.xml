@@ -4,27 +4,29 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Fultra Swiss Geometric Monogram (centered inside 66dp adaptive safe zone: 30..78) -->
-    <!-- Outer architectural hairline frame -->
+    <!-- Fultra Swiss Geometric Monogram: exact 1:1 square centered at (54, 54).
+         Outer 42x42dp frame has a 59.4dp diagonal — fits safely inside both Android's
+         66dp adaptive icon safe circle and Android 12+ SplashScreen's 60dp safe circle. -->
+    <!-- Outer architectural hairline frame (33..75) -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M29,29h50v50h-50z"
-        android:strokeWidth="1.5"
+        android:pathData="M33,33h42v42h-42z"
+        android:strokeWidth="1.4"
         android:strokeColor="#2A303B" />
     <!-- Vertical spine of F (Swiss White) -->
     <path
         android:fillColor="#F3F4F6"
-        android:pathData="M38,37h9v34h-9z" />
+        android:pathData="M40,40h8v28h-8z" />
     <!-- Top beam of F (Volt Lime focal accent) -->
     <path
         android:fillColor="#C8FF00"
-        android:pathData="M38,37h33v9h-33z" />
+        android:pathData="M40,40h28v8h-28z" />
     <!-- Mid crossbar of F (Swiss White) -->
     <path
         android:fillColor="#F3F4F6"
-        android:pathData="M47,51h17v8h-17z" />
+        android:pathData="M48,52h14v7h-14z" />
     <!-- Lower-right telemetry grid square (Volt Lime) -->
     <path
         android:fillColor="#C8FF00"
-        android:pathData="M62,62h9v9h-9z" />
+        android:pathData="M60,60h8v8h-8z" />
 </vector>

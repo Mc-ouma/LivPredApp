@@ -560,4 +560,84 @@
     <string name="theme_system_desc">Follow device appearance</string>
     <string name="theme_light_desc">Swiss paper daylight palette</string>
     <string name="theme_dark_desc">Matte obsidian &amp; volt lime</string>
+
+    <!-- All Games Tab (API-Football Daily Predictions) -->
+    <string name="all_games">All Games</string>
+    <string name="all_games_search_placeholder">Filter team, league, or country…</string>
+    <string name="filter_top_leagues">Top Leagues</string>
+    <string name="prediction_loading">Analyzing model…</string>
+    <string name="prediction_pending">Outlook pending</string>
+    <string name="all_games_empty_date">No fixtures scheduled for this date.</string>
+    <string name="all_games_error">Unable to load games. Check your connection and try again.</string>
+    <string name="market_all">All Markets</string>
+    <string name="market_winner">Winner</string>
+    <string name="market_double_chance">Double Chance</string>
+    <string name="market_over_under">Over/Under</string>
+    <string name="market_combo">Combo</string>
+    <string name="scanning_market_predictions">Scanning %1$d/%2$d predictions…</string>
+    <string name="scan_more_predictions">Scan More Matches</string>
+    <string name="unlock_adjacent_dates_tag">REWARD UNLOCK</string>
+    <string name="unlock_adjacent_dates_title">Unlock Yesterday &amp; Tomorrow</string>
+    <string name="unlock_adjacent_dates_body">Watch one short video to unlock all match predictions for both Yesterday and Tomorrow for the rest of today.</string>
+    <string name="unlock_adjacent_dates_teaser">%1$d matches ready · %2$d top leagues</string>
+    <string name="unlock_more_matches_teaser">%1$d more matches locked · %2$d top leagues</string>
+    <string name="locked_preview_wins_label">VERIFIED WINS · %1$02d OF %2$02d MATCHES</string>
+    <string name="locked_preview_upcoming_label">FREE PREVIEW · %1$02d OF %2$02d MATCHES</string>
+    <string name="pick_status_won">WON</string>
+    <string name="preparing_reward_ad">Preparing Video…</string>
+    <string name="reward_ad_incomplete_hint">Watch the full video to unlock Yesterday and Tomorrow.</string>
+    <string name="reward_ad_unavailable_hint">Video ad is not ready yet. Tap again to retry.</string>
+    <string name="go_premium_no_ads">Go Premium — No Ads</string>
+
+    <!-- Menu & About Screen -->
+    <string name="menu_notifications">Notifications</string>
+    <string name="menu_status_on">On</string>
+    <string name="menu_status_off">Off</string>
+    <string name="menu_premium_active">Premium Active</string>
+    <string name="menu_about_and_guide">About &amp; Pick Guide</string>
+    <string name="about_section_label">ABOUT</string>
+    <string name="about_copy_version">Copy version details</string>
+    <string name="about_version_copied">Version info copied to clipboard</string>
+    <string name="about_symbol_key_heading">Pick Symbol Key</string>
+    <string name="symbol_desc_home">Home win</string>
+    <string name="symbol_desc_draw">Draw</string>
+    <string name="symbol_desc_away">Away win</string>
+    <string name="symbol_desc_home_draw">Home or draw</string>
+    <string name="symbol_desc_away_draw">Draw or away</string>
+    <string name="symbol_desc_home_away">Home or away</string>
+    <string name="symbol_desc_over">Over total goals</string>
+    <string name="symbol_desc_under">Under total goals</string>
+    <string name="symbol_desc_combo">Combined result &amp; goals</string>
+    <string name="about_methodology_heading">How Signals Work</string>
+    <string name="about_method_feeds_title">Global Fixture Feeds</string>
+    <string name="about_method_feeds_desc">Daily schedules, kick-off times, and standings synced across international competitions.</string>
+    <string name="about_method_stats_title">Form &amp; Head-to-Head Metrics</string>
+    <string name="about_method_stats_desc">Team form indices, goal averages, and historical matchups structured for quick comparison.</string>
+    <string name="about_method_live_title">Live Match Telemetry</string>
+    <string name="about_method_live_desc">Automated status updates, match events, lineups, and post-match outcome grading.</string>
+    <string name="about_support_heading">Support &amp; Privacy</string>
+    <string name="about_feedback_subtitle">Report a bug or suggest a feature</string>
+    <string name="about_ad_privacy">Ad Privacy Settings</string>
+    <string name="about_ad_privacy_subtitle">Manage your consent preferences</string>
+    <string name="about_privacy_subtitle">How Fultra handles data &amp; privacy</string>
+    <string name="about_rate_subtitle">Support Fultra on Google Play</string>
+    <string name="about_share_subtitle">Invite friends to Fultra</string>
+    <string name="about_editorial_disclaimer">Statistical indicators, probabilities, and match projections are provided strictly for informational and sports-analysis purposes. Fultra does not offer or facilitate wagering or real-money gaming.</string>
+
+    <!-- Feedback Bottom Sheet -->
+    <string name="feedback_sheet_header">SUPPORT &amp; FEEDBACK</string>
+    <string name="feedback_quick_help_heading">QUICK HELP</string>
+    <string name="feedback_topic_heading">TOPIC</string>
+    <string name="feedback_topic_bug">Bug</string>
+    <string name="feedback_topic_feature">Feature</string>
+    <string name="feedback_topic_data">Match Data</string>
+    <string name="feedback_topic_general">General</string>
+    <string name="feedback_message_placeholder">Describe what happened or what you\'d like to see…</string>
+    <string name="feedback_diagnostics_prefix">ATTACHED:</string>
+    <string name="faq_crash_q">App freezing or crashing?</string>
+    <string name="faq_crash_a">Make sure Fultra is updated to the latest version on Google Play and restart the app. If it continues, send a quick bug report below.</string>
+    <string name="faq_loading_q">Matches not loading?</string>
+    <string name="faq_loading_a">Check your internet connection and pull down to refresh the list. If a specific league or date still fails, let us know below.</string>
+    <string name="faq_ads_q">Want an ad-free experience?</string>
+    <string name="faq_ads_a">Choose Go Premium from the menu to remove all banner, interstitial, native, and rewarded ads and unlock Yesterday &amp; Tomorrow instantly.</string>
 </resources>

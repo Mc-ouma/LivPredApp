@@ -28,5 +28,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AI ScoreCast"
+rootProject.name = "Fultra"
 include(":app")

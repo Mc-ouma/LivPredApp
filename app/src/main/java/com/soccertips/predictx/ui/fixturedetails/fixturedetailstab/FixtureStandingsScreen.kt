@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,7 +52,10 @@ fun FixtureStandingsScreen(
     teamId1: Int,
     teamId2: Int,
 ) {
-    val groupedStandings = standings.groupBy { it.group }
+    val groupedStandings = remember(standings) {
+        standings.groupBy { it.group.orEmpty() }
+    }
+    val highlightedTeamIds = remember(teamId1, teamId2) { setOf(teamId1, teamId2) }
 
     LazyColumn(
         modifier = Modifier
@@ -61,11 +65,11 @@ fun FixtureStandingsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         groupedStandings.forEach { (groupName, groupStandings) ->
-            item {
+            item(key = "group_${groupName.ifBlank { "default" }}") {
                 ModernGroupCard(
                     groupName = groupName,
                     standings = groupStandings,
-                    highlightedTeamIds = listOf(teamId1, teamId2)
+                    highlightedTeamIds = highlightedTeamIds
                 )
             }
         }
@@ -74,9 +78,9 @@ fun FixtureStandingsScreen(
 
 @Composable
 fun ModernGroupCard(
-    groupName: String,
+    groupName: String?,
     standings: List<TeamStanding>,
-    highlightedTeamIds: List<Int>
+    highlightedTeamIds: Collection<Int>
 ) {
     Surface(
         color = ObsidianSurface,
@@ -85,32 +89,35 @@ fun ModernGroupCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Group Header
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(ObsidianSurfaceHigh)
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
-            ) {
-                Box(modifier = Modifier.size(6.dp).background(VoltLime))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = groupName.uppercase(),
-                    style = FultraMonoLabel,
-                    fontWeight = FontWeight.Bold,
-                    color = SwissWhite
-                )
-            }
+            // Group Header (only shown when API provides a non-blank group name)
+            if (!groupName.isNullOrBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(ObsidianSurfaceHigh)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    Box(modifier = Modifier.size(6.dp).background(VoltLime))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = groupName.uppercase(),
+                        style = FultraMonoLabel,
+                        fontWeight = FontWeight.Bold,
+                        color = SwissWhite
+                    )
+                }
 
-            HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
+                HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
+            }
             StandingsHeader()
             HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
 
             standings.forEachIndexed { index, teamStanding ->
+                val teamId = teamStanding.team?.id
                 ModernTeamRow(
                     teamStanding = teamStanding,
-                    isHighlighted = teamStanding.team.id in highlightedTeamIds
+                    isHighlighted = teamId != null && teamId in highlightedTeamIds
                 )
                 if (index < standings.size - 1) {
                     HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
@@ -186,7 +193,7 @@ fun ModernTeamRow(teamStanding: TeamStanding, isHighlighted: Boolean) {
         Spacer(modifier = Modifier.width(6.dp))
 
         Text(
-            text = teamStanding.team.name,
+            text = teamStanding.team?.name.orEmpty(),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.Medium,
             color = SwissWhite,
@@ -195,10 +202,11 @@ fun ModernTeamRow(teamStanding: TeamStanding, isHighlighted: Boolean) {
             modifier = Modifier.weight(1f)
         )
 
-        StatCell(teamStanding.all.played.toString(), 24.dp, SwissMuted)
-        StatCell(teamStanding.all.win.toString(), 24.dp, SwissWhite)
-        StatCell(teamStanding.all.draw.toString(), 24.dp, SwissMuted)
-        StatCell(teamStanding.all.lose.toString(), 24.dp, SwissMuted)
+        val record = teamStanding.all
+        StatCell((record?.played ?: 0).toString(), 24.dp, SwissMuted)
+        StatCell((record?.win ?: 0).toString(), 24.dp, SwissWhite)
+        StatCell((record?.draw ?: 0).toString(), 24.dp, SwissMuted)
+        StatCell((record?.lose ?: 0).toString(), 24.dp, SwissMuted)
 
         val gdColor = when {
             teamStanding.goalsDiff > 0 -> VoltLime

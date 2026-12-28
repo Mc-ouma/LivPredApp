@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -192,6 +193,9 @@ fun FixtureDetailsScreen(
                         Menu(
                             onNavigateToSubscription = {
                                 navController.navigate(com.soccertips.predictx.navigation.Routes.Subscription.route)
+                            },
+                            onNavigateToAbout = {
+                                navController.navigate(com.soccertips.predictx.navigation.Routes.About.route)
                             }
                         )
                     },
@@ -317,13 +321,14 @@ fun FixtureDetailsTabs(
     formState: UiState<List<SharedViewModel.FixtureWithType>>,
     navController: NavController,
     context: Context = LocalContext.current,
+    pagerState: PagerState = rememberPagerState(pageCount = { pages.size }),
+    carouselPagerState: PagerState = rememberPagerState(pageCount = { 4 }),
 ) {
     val fixtureId = fixtureDetails.fixture.id.toString()
     val homeTeamId = fixtureDetails.teams.home.id.toString()
     val awayTeamId = fixtureDetails.teams.away.id.toString()
     val season = fixtureDetails.league.season.toString()
     val leagueId = fixtureDetails.league.id.toString()
-    val pagerState = rememberPagerState(pageCount = { pages.size })
     val titles = pages.map { stringResource(id = it.titleResId) }
 
     // Fetch tab data when user settles on a tab (prevents wasted calls & jank during fast swipes)
@@ -382,6 +387,7 @@ fun FixtureDetailsTabs(
                             fixturePredictionsState = predictionsState,
                             fixtureDetails = fixtureDetails,
                             navController = navController,
+                            carouselPagerState = carouselPagerState,
                             onRetry = {
                                 viewModel.fetchFormAndPredictions(fixtureId, context)
                                 sharedViewModel.fetchFixtures(season, homeTeamId, awayTeamId, "10")

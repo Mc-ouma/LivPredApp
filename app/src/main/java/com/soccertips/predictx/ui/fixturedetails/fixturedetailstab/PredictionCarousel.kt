@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -63,8 +64,8 @@ fun PredictionCarousel(
         comparison: Comparison,
         teams: Teams,
         h2h: List<H2H>,
+        pagerState: PagerState = rememberPagerState(pageCount = { 4 }),
 ) {
-        val pagerState = rememberPagerState(pageCount = { 4 })
         val tabLabels = listOf(
                 stringResource(R.string.tab_model),
                 stringResource(R.string.tab_form),

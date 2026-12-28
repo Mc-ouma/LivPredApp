@@ -78,7 +78,6 @@ import androidx.navigation.NavController
 import com.soccertips.predictx.Menu
 import com.soccertips.predictx.R
 import com.soccertips.predictx.admob.CollapsibleBannerAdView
-import com.soccertips.predictx.admob.NativeAdItem
 import com.soccertips.predictx.admob.findActivity
 import com.soccertips.predictx.data.model.Category
 import com.soccertips.predictx.data.model.ServerResponse
@@ -285,6 +284,9 @@ fun ItemsListScreen(
                         Menu(
                             onNavigateToSubscription = {
                                 navController.navigate(Routes.Subscription.route)
+                            },
+                            onNavigateToAbout = {
+                                navController.navigate(Routes.About.route)
                             }
                         )
                     },
@@ -390,7 +392,6 @@ fun ItemsListScreen(
                                     }
                                 }
 
-                                val showNativeAd = filteredItems.size >= 6 && searchQuery.isBlank()
                                 val layout = com.soccertips.predictx.ui.theme.LocalFultraLayout.current
 
                                 if (layout.matchGridColumns > 1) {
@@ -536,12 +537,6 @@ fun ItemsListScreen(
                                                     onFavoriteClick = { viewModel.toggleFavorite(it) }
                                                 )
                                             }
-
-                                            if (showNativeAd) {
-                                                item(key = "grid_native_ad", span = { GridItemSpan(maxLineSpan) }) {
-                                                    NativeAdItem()
-                                                }
-                                            }
                                         }
                                     }
                                 } else {
@@ -678,10 +673,6 @@ fun ItemsListScreen(
                                                 },
                                                 onFavoriteClick = { viewModel.toggleFavorite(it) }
                                             )
-
-                                            if (showNativeAd && (index == 4 || (index > 4 && (index - 4) % 8 == 0))) {
-                                                NativeAdItem()
-                                            }
                                         }
                                     }
                                 }

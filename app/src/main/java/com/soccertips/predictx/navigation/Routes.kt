@@ -35,4 +35,6 @@ sealed class Routes(
 
     object Subscription : Routes("subscription")
 
+    object About : Routes("about")
+
 }

@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Sports
@@ -63,13 +65,15 @@ import java.time.format.DateTimeFormatter
 fun FixtureMatchDetailsScreen(
     fixtures: List<SharedViewModel.FixtureWithType>,
     predictions: Predictions?,
-    comparison: Comparison,
-    teams: Teams,
+    comparison: Comparison?,
+    teams: Teams?,
     h2h: List<H2H>,
     fixtureDetails: ResponseData,
     homeTeamId: String,
     awayTeamId: String,
-    navController: NavController
+    navController: NavController,
+    includeMetadataAndPredictions: Boolean = true,
+    carouselPagerState: PagerState = rememberPagerState(pageCount = { 4 }),
 ) {
     // Safely convert team IDs to integers, defaulting to 0 if invalid or empty
     val homeTeamIdInt = homeTeamId.toIntOrNull() ?: 0
@@ -89,27 +93,54 @@ fun FixtureMatchDetailsScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item {
-            // Prediction card section
-            if (predictions == null) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        stringResource(R.string.no_predictions_available),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.Gray
+        if (includeMetadataAndPredictions) {
+            item {
+                // Prediction card section
+                if (predictions == null || comparison == null || teams == null) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            stringResource(R.string.no_predictions_available),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.Gray
+                        )
+                    }
+                } else {
+                    PredictionCarousel(
+                        predictions = predictions,
+                        comparison = comparison,
+                        teams = teams,
+                        h2h = h2h,
+                        pagerState = carouselPagerState,
                     )
                 }
-            } else {
-                PredictionCarousel(predictions, comparison, teams, h2h)
             }
-        }
 
-        item {
-            // Fixture detail card
-            FixtureDetailCard(fixture = fixtureDetails.fixture)
+            item {
+                // Fixture detail card
+                FixtureDetailCard(fixture = fixtureDetails.fixture)
+            }
+        } else {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .background(com.soccertips.predictx.ui.theme.VoltLime)
+                    )
+                    Text(
+                        text = stringResource(R.string.recent_form_header),
+                        style = com.soccertips.predictx.ui.theme.FultraMonoLabel,
+                        color = com.soccertips.predictx.ui.theme.SwissMuted
+                    )
+                }
+            }
         }
 
         item {

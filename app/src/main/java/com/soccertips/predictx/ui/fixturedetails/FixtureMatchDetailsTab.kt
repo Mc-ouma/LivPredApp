@@ -1,5 +1,7 @@
 package com.soccertips.predictx.ui.fixturedetails
 
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -20,6 +22,7 @@ import com.soccertips.predictx.ui.fixturedetails.fixturedetailstab.FixtureMatchD
 import com.soccertips.predictx.ui.fixturedetails.fixturedetailstab.FixtureStandingsScreen
 import com.soccertips.predictx.ui.fixturedetails.fixturedetailstab.FixtureStatisticsScreen
 import com.soccertips.predictx.ui.fixturedetails.fixturedetailstab.FixtureSummaryScreen
+import com.soccertips.predictx.ui.theme.LocalFultraLayout
 import com.soccertips.predictx.viewmodel.SharedViewModel
 
 
@@ -47,25 +50,54 @@ fun FixtureMatchDetailsTab(
     fixtureDetails: ResponseData,
     formState: UiState<List<SharedViewModel.FixtureWithType>>,
     navController: NavController,
+    carouselPagerState: PagerState = rememberPagerState(pageCount = { 4 }),
     onRetry: () -> Unit
 ) {
-    FixtureTabState(fixturePredictionsState, onRetry, stringResource(R.string.no_predictions_available)) { predictions ->
+    val useTwoPane = LocalFultraLayout.current.useTwoPaneFixtureDetails
+
+    if (useTwoPane) {
+        // In two-pane mode (tablets/unfolded foldables), Match Metadata & Prediction Carousel
+        // are pinned in the left pane below scores/scorers, so the Info tab focuses on Recent Form.
         when (formState) {
             is UiState.Loading -> LoadingIndicator()
             is UiState.Error -> ErrorMessage(message = formState.message, onRetry = onRetry)
             else -> {
-                val prediction = predictions.first()
                 FixtureMatchDetailsScreen(
                     fixtures = (formState as? UiState.Success)?.data.orEmpty(),
-                    predictions = prediction.predictions,
-                    comparison = prediction.comparison,
-                    teams = prediction.teams,
-                    h2h = prediction.h2h,
+                    predictions = null,
+                    comparison = null,
+                    teams = null,
+                    h2h = emptyList(),
                     fixtureDetails = fixtureDetails,
                     homeTeamId = fixtureDetails.teams.home.id.toString(),
                     awayTeamId = fixtureDetails.teams.away.id.toString(),
-                    navController = navController
+                    navController = navController,
+                    includeMetadataAndPredictions = false,
+                    carouselPagerState = carouselPagerState,
                 )
+            }
+        }
+    } else {
+        FixtureTabState(fixturePredictionsState, onRetry, stringResource(R.string.no_predictions_available)) { predictions ->
+            when (formState) {
+                is UiState.Loading -> LoadingIndicator()
+                is UiState.Error -> ErrorMessage(message = formState.message, onRetry = onRetry)
+                else -> {
+                    val prediction = predictions.first()
+                    FixtureMatchDetailsScreen(
+                        fixtures = (formState as? UiState.Success)?.data.orEmpty(),
+                        predictions = prediction.predictions,
+                        comparison = prediction.comparison,
+                        teams = prediction.teams,
+                        h2h = prediction.h2h,
+                        fixtureDetails = fixtureDetails,
+                        homeTeamId = fixtureDetails.teams.home.id.toString(),
+                        awayTeamId = fixtureDetails.teams.away.id.toString(),
+                        navController = navController,
+                        includeMetadataAndPredictions = true,
+                        carouselPagerState = carouselPagerState,
+                    )
+                }
             }
         }
     }

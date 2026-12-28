@@ -1,274 +1,398 @@
 package com.soccertips.predictx
 
 import android.content.Intent
+import android.os.Build
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Message
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
+import com.soccertips.predictx.ui.components.SwissFilterChip
+import com.soccertips.predictx.ui.theme.FultraMonoLabel
+import com.soccertips.predictx.ui.theme.ObsidianHairline
+import com.soccertips.predictx.ui.theme.ObsidianSurface
+import com.soccertips.predictx.ui.theme.ObsidianSurfaceHigh
+import com.soccertips.predictx.ui.theme.ObsidianVoid
+import com.soccertips.predictx.ui.theme.OnVoltLime
+import com.soccertips.predictx.ui.theme.SwissMuted
+import com.soccertips.predictx.ui.theme.SwissSubtle
+import com.soccertips.predictx.ui.theme.SwissWhite
+import com.soccertips.predictx.ui.theme.VoltLime
 
-data class ExpandableItem(val title: String, val content: String, var isExpanded: Boolean = false)
+private const val SUPPORT_EMAIL = "ouma.monicasales@gmail.com"
 
-@Composable
-fun ExpandableList(items: List<ExpandableItem>, onOtherSelected: () -> Unit) {
-        var expandedIndex by remember { mutableIntStateOf(-1) }
-        LazyColumn {
-                items(items.size) { index ->
-                        val item = items[index]
-                        val isExpanded = expandedIndex == index
+private data class FeedbackFaqItem(
+    val number: String,
+    val question: String,
+    val answer: String,
+)
 
-                        Column(
-                                modifier =
-                                        Modifier.animateContentSize(
-                                                animationSpec =
-                                                        spring(
-                                                                dampingRatio =
-                                                                        Spring.DampingRatioLowBouncy,
-                                                                stiffness =
-                                                                        Spring.StiffnessLow
-                                                        )
-                                        )
-                                                .fillMaxWidth()
-                                                .clickable {
-                                                        if (item.title == "Other") {
-                                                                onOtherSelected() // Call the
-                                                                // function with
-                                                                // parentheses
-                                                        } else {
-                                                                expandedIndex =
-                                                                        if (isExpanded) -1
-                                                                        else index
-                                                        }
-                                                }
-                        ) {
-                                Text(
-                                        text = item.title,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(16.dp)
-                                )
-                                if (isExpanded && item.title != "Other") {
-                                        Text(
-                                                text = item.content,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                modifier =
-                                                        Modifier.padding(
-                                                                start = 16.dp,
-                                                                end = 16.dp,
-                                                                bottom = 16.dp
-                                                        )
-                                        )
-                                }
-                        }
-                }
-        }
+private enum class FeedbackTopic(val labelRes: Int, val subjectTag: String) {
+    BUG(R.string.feedback_topic_bug, "Bug Report"),
+    FEATURE(R.string.feedback_topic_feature, "Feature Request"),
+    DATA(R.string.feedback_topic_data, "Match Data"),
+    GENERAL(R.string.feedback_topic_general, "General"),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Feedback(onDismiss: () -> Unit) {
-        val sheetState = rememberModalBottomSheetState()
-        val items =
-                listOf(
-                        ExpandableItem(
-                                "App not responding?",
-                                "Kindly ensure you the latest version of the app. Check for the latest version on the Play Store."
-                        ),
-                        ExpandableItem(
-                                "Games not Loading?",
-                                "Make sure you have an active internet connection. If the problem persists, please contact us."
-                        ),
-                        ExpandableItem(
-                                "Too many ads?",
-                                "We understand! You can subscribe to our Premium plan from the menu to enjoy a completely ad-free experience."
-                        ),
-                        ExpandableItem(
-                                "Other",
-                                "Please describe the issue you are facing in detail."
-                        )
-                )
-        var showOtherDialog by remember { mutableStateOf(false) }
-        val context = LocalContext.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val context = LocalContext.current
 
-        ModalBottomSheet(
-                sheetState = sheetState,
-                containerColor = MaterialTheme.colorScheme.surface,
-                onDismissRequest = { onDismiss() }
-        ) { ExpandableList(items = items, onOtherSelected = { showOtherDialog = true }) }
-        if (showOtherDialog) {
-                OtherFeedbackDialog(
-                        onDismiss = { showOtherDialog = false },
-                        onSubmit = { email, message ->
-                                val appVersion =
-                                        context.packageManager.getPackageInfo(
-                                                context.packageName,
-                                                0
-                                        )
-                                                .versionName
-                                val intent =
-                                        Intent(Intent.ACTION_SEND).apply {
-                                                data = "mailto:ouma.monicasales@gmail.com".toUri()
-                                                putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
-                                                putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.feedback_subject))
-                                                putExtra(
-                                                        Intent.EXTRA_TEXT,
-                                                        "$message\n\n${context.getString(R.string.feedback_footer)}\nVersion: $appVersion"
-                                                )
-                                        }
+    var expandedFaqIndex by remember { mutableIntStateOf(-1) }
+    var selectedTopic by rememberSaveable { mutableStateOf(FeedbackTopic.BUG) }
+    var message by rememberSaveable { mutableStateOf("") }
 
-                                context.startActivitySafely(
-                                        Intent.createChooser(intent, "Send Email")
-                                )
-                        }
-                )
+    val (versionName, versionCode) = remember(context) {
+        try {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            (info.versionName ?: "3.0.0") to PackageInfoCompat.getLongVersionCode(info)
+        } catch (_: Exception) {
+            "3.0.0" to 0L
         }
-}
+    }
 
-@Composable
-fun OtherFeedbackDialog(onDismiss: () -> Unit, onSubmit: (String, String) -> Unit) {
-        var email by remember { mutableStateOf("") }
-        var message by remember { mutableStateOf("") }
-        var isEmailValid by remember { mutableStateOf(true) }
+    val diagnosticsLine = remember(versionName, versionCode) {
+        "v$versionName (Build $versionCode) · Android ${Build.VERSION.RELEASE} · ${Build.MODEL}"
+    }
 
-        val emailPattern = "[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,4}".toRegex()
-        AlertDialog(
-                onDismissRequest = onDismiss,
-                title = {
-                        Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.Center
-                        ) {
-                                Text(
-                                        stringResource(R.string.other_feedback),
-                                        color = MaterialTheme.colorScheme.primary,
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center
-                                )
-                        }
-                },
-                containerColor = MaterialTheme.colorScheme.surface,
-                shape = MaterialTheme.shapes.medium,
-                text = {
-                        Column {
-                                TextField(
-                                        value = email,
-                                        onValueChange = {
-                                                email = it
-                                                isEmailValid = emailPattern.matches(email)
-                                        },
-                                        label = { Text(stringResource(R.string.email_address)) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        leadingIcon = {
-                                                Icon(
-                                                        Icons.Outlined.Email,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.primary
-                                                )
-                                        },
-                                        placeholder = {
-                                                if (isEmailValid) {
+    val faqItems = listOf(
+        FeedbackFaqItem(
+            number = "01",
+            question = stringResource(R.string.faq_crash_q),
+            answer = stringResource(R.string.faq_crash_a),
+        ),
+        FeedbackFaqItem(
+            number = "02",
+            question = stringResource(R.string.faq_loading_q),
+            answer = stringResource(R.string.faq_loading_a),
+        ),
+        FeedbackFaqItem(
+            number = "03",
+            question = stringResource(R.string.faq_ads_q),
+            answer = stringResource(R.string.faq_ads_a),
+        ),
+    )
 
-                                                        Text(
-                                                                stringResource(
-                                                                        R.string
-                                                                                .enter_email_placeholder
-                                                                )
-                                                        )
-                                                }
-                                        },
-                                        isError = !isEmailValid
-                                )
-                                if (!isEmailValid) {
-                                        Text(
-                                                text = "Please enter a valid email address",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.error,
-                                                modifier = Modifier.padding(start = 16.dp)
+    ModalBottomSheet(
+        sheetState = sheetState,
+        containerColor = ObsidianSurface,
+        shape = MaterialTheme.shapes.small,
+        dragHandle = null,
+        onDismissRequest = onDismiss
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+        ) {
+            // Flat 3dp Volt Lime top accent bar
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(VoltLime)
+            )
+
+            // Header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(ObsidianSurfaceHigh)
+                    .padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .background(VoltLime)
+                    )
+                    Text(
+                        text = stringResource(R.string.feedback_sheet_header),
+                        style = FultraMonoLabel.copy(fontWeight = FontWeight.Bold),
+                        color = SwissWhite
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.close),
+                        tint = SwissMuted,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+            HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Quick Help FAQ Accordion
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.feedback_quick_help_heading),
+                        style = FultraMonoLabel.copy(fontSize = 10.sp),
+                        color = SwissSubtle
+                    )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = ObsidianVoid,
+                        shape = MaterialTheme.shapes.small,
+                        border = BorderStroke(1.dp, ObsidianHairline)
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            faqItems.forEachIndexed { index, item ->
+                                val isExpanded = expandedFaqIndex == index
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .animateContentSize(
+                                            animationSpec = spring(
+                                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                                stiffness = Spring.StiffnessMediumLow
+                                            )
                                         )
-                                }
-                                TextField(
-                                        value = message,
-                                        onValueChange = { message = it },
-                                        label = { Text(stringResource(R.string.message)) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        leadingIcon = {
-                                                Icon(
-                                                        Icons.AutoMirrored.Outlined.Message,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.primary
-                                                )
+                                        .clickable {
+                                            expandedFaqIndex = if (isExpanded) -1 else index
                                         }
-                                )
-                        }
-                },
-                confirmButton = {
-                        Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.Center
-                        ) {
-                                TextButton(onClick = onDismiss) {
-                                        Text(stringResource(R.string.cancel))
-                                }
-
-                                Spacer(modifier = Modifier.size(16.dp))
-
-                                Button(
-                                        onClick = {
-                                                if (isEmailValid) {
-                                                        onSubmit(email, message)
-                                                        onDismiss()
-                                                }
-                                        },
-                                        colors =
-                                                ButtonDefaults.buttonColors(
-                                                        containerColor =
-                                                                MaterialTheme.colorScheme.primary
-                                                ),
-                                        shape = MaterialTheme.shapes.small
+                                        .padding(horizontal = 12.dp, vertical = 11.dp)
                                 ) {
-                                        Text(
-                                                stringResource(R.string.submit),
-                                                color = MaterialTheme.colorScheme.onPrimary,
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.weight(1f),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Text(
+                                                text = item.number,
+                                                style = FultraMonoLabel.copy(fontSize = 10.sp),
+                                                color = if (isExpanded) VoltLime else SwissSubtle
+                                            )
+                                            Text(
+                                                text = item.question,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Medium,
+                                                color = SwissWhite
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = if (isExpanded) {
+                                                Icons.Default.KeyboardArrowUp
+                                            } else {
+                                                Icons.Default.KeyboardArrowDown
+                                            },
+                                            contentDescription = null,
+                                            tint = if (isExpanded) VoltLime else SwissSubtle,
+                                            modifier = Modifier.size(18.dp)
                                         )
+                                    }
+                                    if (isExpanded) {
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = item.answer,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = SwissMuted,
+                                            modifier = Modifier.padding(start = 24.dp)
+                                        )
+                                    }
                                 }
+                                if (index < faqItems.lastIndex) {
+                                    HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
+                                }
+                            }
                         }
-                },
-                dismissButton = {}
-        )
+                    }
+                }
+
+                // Topic Selector
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.feedback_topic_heading),
+                        style = FultraMonoLabel.copy(fontSize = 10.sp),
+                        color = SwissSubtle,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(FeedbackTopic.entries) { topic ->
+                            SwissFilterChip(
+                                label = stringResource(topic.labelRes),
+                                selected = selectedTopic == topic,
+                                onClick = { selectedTopic = topic }
+                            )
+                        }
+                    }
+                }
+
+                // Inline Message Composer
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.message).uppercase(),
+                        style = FultraMonoLabel.copy(fontSize = 10.sp),
+                        color = SwissSubtle
+                    )
+                    OutlinedTextField(
+                        value = message,
+                        onValueChange = { message = it },
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.feedback_message_placeholder),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SwissSubtle
+                            )
+                        },
+                        minLines = 3,
+                        maxLines = 6,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = SwissWhite),
+                        shape = MaterialTheme.shapes.small,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = ObsidianVoid,
+                            unfocusedContainerColor = ObsidianVoid,
+                            focusedBorderColor = VoltLime,
+                            unfocusedBorderColor = ObsidianHairline,
+                            cursorColor = VoltLime,
+                            focusedTextColor = SwissWhite,
+                            unfocusedTextColor = SwissWhite,
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    // Diagnostics preview badge
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(ObsidianVoid)
+                            .border(1.dp, ObsidianHairline)
+                            .padding(horizontal = 10.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            text = "${stringResource(R.string.feedback_diagnostics_prefix)} $diagnosticsLine",
+                            style = FultraMonoLabel.copy(fontSize = 9.sp),
+                            color = SwissSubtle
+                        )
+                    }
+                }
+
+                // Submit CTA
+                Button(
+                    onClick = {
+                        val trimmed = message.trim()
+                        if (trimmed.isNotEmpty()) {
+                            val subject = "[${selectedTopic.subjectTag}] ${context.getString(R.string.feedback_subject)}"
+                            val body = buildString {
+                                appendLine(trimmed)
+                                appendLine()
+                                appendLine("---")
+                                appendLine(context.getString(R.string.feedback_footer))
+                                append(diagnosticsLine)
+                            }
+                            val mailtoUri = "mailto:$SUPPORT_EMAIL?subject=${android.net.Uri.encode(subject)}&body=${android.net.Uri.encode(body)}".toUri()
+                            val intent = Intent(Intent.ACTION_SENDTO, mailtoUri)
+                            context.startActivitySafely(intent)
+                            onDismiss()
+                        }
+                    },
+                    enabled = message.isNotBlank(),
+                    shape = MaterialTheme.shapes.small,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VoltLime,
+                        contentColor = OnVoltLime,
+                        disabledContainerColor = ObsidianSurfaceHigh,
+                        disabledContentColor = SwissSubtle,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .height(46.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.send_feedback).uppercase(),
+                        style = FultraMonoLabel.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+            }
+        }
+    }
 }

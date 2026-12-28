@@ -24,6 +24,17 @@ Keeping your existing `applicationId` (`com.soccertips.predictx`) preserves curr
   >
   > *Fultra provides football statistics and editorial match indicators for informational purposes only.*
 
+- **What's New (`v3.0.0` — 500 chars max):**
+  ```text
+  Welcome to Fultra 3.0!
+  • Fresh new look with Dark & Light themes
+  • Faster, smoother scrolling and quicker startup
+  • Live match filters and instant team search
+  • Improved match reminders & smartwatch notification support
+  • Adaptive layouts for foldables, tablets & large screens
+  • Bug fixes and stability improvements
+  ```
+
 ### Words to Remove Completely from Play Store & Store Graphics
 Never use these words in title, description, screenshots, developer reply templates, or "What's New":
 `bet`, `betting`, `bookmaker`, `odds`, `sure odds`, `2 odds`, `jackpot`, `wager`, `gamble`, `stake`, `banker`, `fixed`, `VIP tips`, `winning tips`, `soccer tips`, `daily bonus`.

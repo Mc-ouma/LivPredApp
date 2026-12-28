@@ -48,8 +48,8 @@ ApplicationExtension::class.java.cast(extensions.getByName("android")).apply {
         applicationId = "com.soccertips.predictx"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 40
-        versionName = "3.0.0"
+        versionCode = 41
+        versionName = "3.0.0b"
 
         // Use API keys from dot.env file
         buildConfigField("String", "DEFAULT_API_KEY", "\"${dotEnvProps["API_KEY"] ?: ""}\"")

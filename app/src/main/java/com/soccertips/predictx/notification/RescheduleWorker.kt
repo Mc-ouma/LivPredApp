@@ -8,7 +8,7 @@ import com.soccertips.predictx.data.local.dao.FavoriteDao
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import java.time.LocalDateTime
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import timber.log.Timber
 
@@ -16,10 +16,10 @@ import timber.log.Timber
 class RescheduleWorker
 @AssistedInject
 constructor(
-        @Assisted context: Context,
-        @Assisted params: WorkerParameters,
-        private val favoriteDao: FavoriteDao,
-        private val notificationScheduler: NotificationScheduler
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val favoriteDao: FavoriteDao,
+    private val notificationScheduler: NotificationScheduler
 ) : CoroutineWorker(context, params) {
 
     @AssistedFactory
@@ -29,23 +29,25 @@ constructor(
 
     override suspend fun doWork(): Result {
         return try {
-            val now = LocalDateTime.now()
-            val currentDate = now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-            val currentTime = now.format(DateTimeFormatter.ofPattern("HH:mm"))
-            val tasks = favoriteDao.getDueItem(mTime = currentTime, mDate = currentDate)
+            val today = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
+            val upcomingFavorites = favoriteDao.getUpcomingFavorites(fromDate = today)
 
-            tasks.forEach { favoriteItem ->
+            var scheduledCount = 0
+            upcomingFavorites.forEach { favoriteItem ->
                 try {
-                    notificationScheduler.scheduleMatchNotification(favoriteItem)
+                    if (!NotificationScheduler.isTerminalStatus(favoriteItem.mStatus)) {
+                        notificationScheduler.scheduleAllForFavorite(favoriteItem)
+                        scheduledCount++
+                    }
                 } catch (e: Exception) {
                     Timber.e(
-                            e,
-                            "Failed to reschedule notification for match ${favoriteItem.fixtureId}"
+                        e,
+                        "Failed to reschedule notification for match ${favoriteItem.fixtureId}"
                     )
                 }
             }
 
-            Timber.d("Successfully rescheduled ${tasks.size} notifications")
+            Timber.d("Rescheduled notifications for $scheduledCount of ${upcomingFavorites.size} upcoming favorites")
             Result.success()
         } catch (e: Exception) {
             Timber.e(e, "Failed to reschedule notifications")

@@ -1,5 +1,8 @@
 package com.soccertips.predictx.network
 
+import com.soccertips.predictx.data.model.CachedAllGamesResponse
+import com.soccertips.predictx.data.model.DailyFixturesResponse
+import com.soccertips.predictx.data.model.DailyPredictionResponse
 import com.soccertips.predictx.data.model.FixtureResponse
 import com.soccertips.predictx.data.model.RootResponse
 import com.soccertips.predictx.data.model.events.FixtureEventsResponse
@@ -14,6 +17,7 @@ import com.soccertips.predictx.data.model.team.teamscreen.TeamModelData
 import com.soccertips.predictx.data.model.team.teamscreen.TeamStatisticsResponse
 import com.soccertips.predictx.data.model.team.transfer.TransferResponse
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.Query
 import retrofit2.http.Url
 
@@ -23,6 +27,12 @@ interface ApiService {
         @Url url: String,
     ): RootResponse
 
+    @GET
+    suspend fun getCachedAllGames(
+        @Url url: String,
+        @Header("Cache-Control") cacheControl: String? = null,
+    ): CachedAllGamesResponse
+
 }
 
 interface FixtureDetailsService {
@@ -30,6 +40,17 @@ interface FixtureDetailsService {
     suspend fun getFixtureDetails(
         @Query("id") fixtureId: String,
     ): FixtureResponse
+
+    @GET("fixtures")
+    suspend fun getFixturesByDate(
+        @Query("date") date: String,
+        @Query("timezone") timezone: String,
+    ): DailyFixturesResponse
+
+    @GET("predictions")
+    suspend fun getPredictionSummary(
+        @Query("fixture") fixtureId: String,
+    ): DailyPredictionResponse
 
     @GET("fixtures")
     suspend fun getLastFixtures(

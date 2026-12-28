@@ -1,17 +1,12 @@
 package com.soccertips.predictx.data.model.standings
 
 data class StandingsResponse(
-    val get: String,
-    val parameters: Parameters,
-    val errors: List<String>,
-    val results: Int,
-    val paging: Paging,
-    val response: List<LeagueWrapper>,
-)
-
-data class Parameters(
-    val league: String,
-    val season: String,
+    val get: String? = null,
+    val parameters: Any? = null,
+    val errors: Any? = null,
+    val results: Int? = null,
+    val paging: Paging? = null,
+    val response: List<LeagueWrapper> = emptyList(),
 )
 
 data class Paging(
@@ -24,53 +19,53 @@ data class LeagueWrapper(
 )
 
 data class LeagueDetails(
-    val id: Int,
-    val name: String,
-    val country: String,
-    val logo: String,
-    val flag: String,
-    val season: Int,
-    val standings: List<List<TeamStanding>>,
+    val id: Int = 0,
+    val name: String? = null,
+    val country: String? = null,
+    val logo: String? = null,
+    val flag: String? = null,
+    val season: Int = 0,
+    val standings: List<List<TeamStanding>> = emptyList(),
 )
 
 data class TeamStanding(
-    val rank: Int,
-    val team: TeamInfo,
-    val points: Int,
-    val goalsDiff: Int,
-    val group: String,
-    val form: String,
-    val status: String,
-    val description: String?,
-    val all: OverallRecord,
-    val home: HomeAwayRecord,
-    val away: HomeAwayRecord,
-    val update: String,
+    val rank: Int = 0,
+    val team: TeamInfo? = null,
+    val points: Int = 0,
+    val goalsDiff: Int = 0,
+    val group: String? = null,
+    val form: String? = null,
+    val status: String? = null,
+    val description: String? = null,
+    val all: OverallRecord? = null,
+    val home: HomeAwayRecord? = null,
+    val away: HomeAwayRecord? = null,
+    val update: String? = null,
 )
 
 data class TeamInfo(
-    val id: Int,
-    val name: String,
-    val logo: String,
+    val id: Int = 0,
+    val name: String? = null,
+    val logo: String? = null,
 )
 
 data class OverallRecord(
-    val played: Int,
-    val win: Int,
-    val draw: Int,
-    val lose: Int,
-    val goals: Goals,
+    val played: Int = 0,
+    val win: Int = 0,
+    val draw: Int = 0,
+    val lose: Int = 0,
+    val goals: Goals? = null,
 )
 
 data class HomeAwayRecord(
-    val played: Int,
-    val win: Int,
-    val draw: Int,
-    val lose: Int,
-    val goals: Goals,
+    val played: Int = 0,
+    val win: Int = 0,
+    val draw: Int = 0,
+    val lose: Int = 0,
+    val goals: Goals? = null,
 )
 
 data class Goals(
-    val `for`: Int,
-    val against: Int,
+    val `for`: Int = 0,
+    val against: Int = 0,
 )

@@ -110,6 +110,7 @@ constructor(
     }
 
     private suspend fun updateNotification(fixtureId: String, fixtureResponse: FixtureResponse) {
+        NotificationHelper.createNotificationChannels(applicationContext)
         val notificationManager = NotificationManagerCompat.from(applicationContext)
         val sharedPrefs = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val entryPoint =

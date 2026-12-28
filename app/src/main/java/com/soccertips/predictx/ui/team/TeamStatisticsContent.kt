@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -145,6 +146,8 @@ fun ModernFormCard(form: String?) {
     Card(
         colors = cardColors,
         elevation = cardElevation,
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -172,63 +175,43 @@ fun ModernFormCard(form: String?) {
             ) {
                 form?.reversed()?.forEachIndexed { index, letter ->
                     item {
-                        val (icon, color, background) = when (letter) {
+                        val (letterCode, color, background) = when (letter) {
                             'W' -> Triple(
-                                Icons.Default.Check,
-                                Color(0xFF4CAF50),
-                                Color(0xFF4CAF50).copy(alpha = 0.15f)
+                                "W",
+                                com.soccertips.predictx.ui.theme.VoltLime,
+                                com.soccertips.predictx.ui.theme.VoltLimeSurface
                             )
 
                             'D' -> Triple(
-                                Icons.Default.Remove,
-                                Color(0xFFFF9800),
-                                Color(0xFFFF9800).copy(alpha = 0.15f)
+                                "D",
+                                com.soccertips.predictx.ui.theme.SignalWarning,
+                                com.soccertips.predictx.ui.theme.SignalWarningSurface
                             )
 
                             'L' -> Triple(
-                                Icons.Default.Close,
-                                Color(0xFFF44336),
-                                Color(0xFFF44336).copy(alpha = 0.15f)
+                                "L",
+                                com.soccertips.predictx.ui.theme.SignalNegative,
+                                com.soccertips.predictx.ui.theme.SignalNegativeSurface
                             )
 
                             else -> Triple(
-                                Icons.Default.Remove,
-                                Color.Gray,
-                                Color.Gray.copy(alpha = 0.15f)
+                                "-",
+                                com.soccertips.predictx.ui.theme.SwissMuted,
+                                com.soccertips.predictx.ui.theme.ObsidianSurfaceHigh
                             )
                         }
 
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                        Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
+                                .size(34.dp)
                                 .background(background)
-                                .padding(12.dp)
+                                .border(1.dp, color.copy(alpha = 0.6f)),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(color),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = when (letter) {
-                                    'W' -> "Win"
-                                    'D' -> "Draw"
-                                    'L' -> "Loss"
-                                    else -> "-"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Medium,
+                                text = letterCode,
+                                style = com.soccertips.predictx.ui.theme.FultraMonoValue,
+                                fontWeight = FontWeight.Bold,
                                 color = color
                             )
                         }
@@ -265,7 +248,7 @@ fun KeyStatsGrid(statistics: TeamStatistics) {
                 Icon(
                     imageVector = Icons.Default.EmojiEvents,
                     contentDescription = null,
-                    tint = Color(0xFFFFD700),
+                    tint = com.soccertips.predictx.ui.theme.VoltLime,
                     modifier = Modifier.size(32.dp)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -296,12 +279,12 @@ fun KeyStatsGrid(statistics: TeamStatistics) {
                 Icon(
                     imageVector = Icons.Default.SportsSoccer,
                     contentDescription = null,
-                    tint = Color(0xFF4CAF50),
+                    tint = com.soccertips.predictx.ui.theme.VoltLime,
                     modifier = Modifier.size(32.dp)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = statistics.goals.`for`.average.total,
+                    text = statistics.goals.`for`.average.total ?: "0.0",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -324,6 +307,8 @@ fun PerformanceSummaryCard(statistics: TeamStatistics) {
     Card(
         colors = cardColors,
         elevation = cardElevation,
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -341,7 +326,7 @@ fun PerformanceSummaryCard(statistics: TeamStatistics) {
                 away = statistics.fixtures.wins.away,
                 total = statistics.fixtures.wins.total,
                 played = statistics.fixtures.played.total,
-                color = Color(0xFF4CAF50)
+                color = com.soccertips.predictx.ui.theme.VoltLime
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -353,7 +338,7 @@ fun PerformanceSummaryCard(statistics: TeamStatistics) {
                 away = statistics.fixtures.draws.away,
                 total = statistics.fixtures.draws.total,
                 played = statistics.fixtures.played.total,
-                color = Color(0xFFFF9800)
+                color = com.soccertips.predictx.ui.theme.SignalWarning
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -365,7 +350,7 @@ fun PerformanceSummaryCard(statistics: TeamStatistics) {
                 away = statistics.fixtures.loses.away,
                 total = statistics.fixtures.loses.total,
                 played = statistics.fixtures.played.total,
-                color = Color(0xFFF44336)
+                color = com.soccertips.predictx.ui.theme.SignalNegative
             )
         }
     }
@@ -411,7 +396,7 @@ fun PerformanceRow(
                 .clip(RoundedCornerShape(4.dp)),
             color = color,
             trackColor = color.copy(alpha = 0.2f),
-            strokeCap = StrokeCap.Round
+            strokeCap = StrokeCap.Butt
         )
     }
 }
@@ -448,6 +433,8 @@ fun GoalStatisticsCard(statistics: TeamStatistics) {
     Card(
         colors = cardColors,
         elevation = cardElevation,
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -473,8 +460,8 @@ fun GoalStatisticsCard(statistics: TeamStatistics) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF4CAF50).copy(alpha = 0.1f))
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(com.soccertips.predictx.ui.theme.VoltLime.copy(alpha = 0.1f))
                     .padding(12.dp)
             ) {
                 Row(
@@ -490,7 +477,7 @@ fun GoalStatisticsCard(statistics: TeamStatistics) {
                         text = "${statistics.goals.`for`.total.total}",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF4CAF50)
+                        color = com.soccertips.predictx.ui.theme.VoltLime
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -500,7 +487,7 @@ fun GoalStatisticsCard(statistics: TeamStatistics) {
                 ) {
                     MiniStat("Home", "${statistics.goals.`for`.total.home}")
                     MiniStat("Away", "${statistics.goals.`for`.total.away}")
-                    MiniStat("Avg", statistics.goals.`for`.average.total)
+                    MiniStat("Avg", statistics.goals.`for`.average.total ?: "0.0")
                 }
             }
 
@@ -510,8 +497,8 @@ fun GoalStatisticsCard(statistics: TeamStatistics) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFF44336).copy(alpha = 0.1f))
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(com.soccertips.predictx.ui.theme.SignalNegative.copy(alpha = 0.1f))
                     .padding(12.dp)
             ) {
                 Row(
@@ -527,7 +514,7 @@ fun GoalStatisticsCard(statistics: TeamStatistics) {
                         text = "${statistics.goals.against.total.total}",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFF44336)
+                        color = com.soccertips.predictx.ui.theme.SignalNegative
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -537,7 +524,7 @@ fun GoalStatisticsCard(statistics: TeamStatistics) {
                 ) {
                     MiniStat("Home", "${statistics.goals.against.total.home}")
                     MiniStat("Away", "${statistics.goals.against.total.away}")
-                    MiniStat("Avg", statistics.goals.against.average.total)
+                    MiniStat("Avg", statistics.goals.against.average.total ?: "0.0")
                 }
             }
         }
@@ -545,10 +532,10 @@ fun GoalStatisticsCard(statistics: TeamStatistics) {
 }
 
 @Composable
-fun MiniStat(label: String, value: String) {
+fun MiniStat(label: String, value: String?) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            text = value,
+            text = value ?: "-",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold
         )
@@ -569,6 +556,8 @@ fun GoalsTimelineCard(statistics: TeamStatistics) {
     Card(
         colors = cardColors,
         elevation = cardElevation,
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
@@ -621,7 +610,7 @@ fun GoalsTimelineCard(statistics: TeamStatistics) {
                                 period = minute,
                                 total = goalMinute.total,
                                 percentage = percentage,
-                                color = Color(0xFF4CAF50)
+                                color = com.soccertips.predictx.ui.theme.VoltLime
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                         }
@@ -646,7 +635,7 @@ fun GoalsTimelineCard(statistics: TeamStatistics) {
                                 period = minute,
                                 total = goalMinute.total,
                                 percentage = percentage,
-                                color = Color(0xFFF44336)
+                                color = com.soccertips.predictx.ui.theme.SignalNegative
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                         }
@@ -673,14 +662,14 @@ fun TimelineBar(period: String, total: Int, percentage: Float, color: Color) {
             modifier = Modifier
                 .weight(1f)
                 .height(24.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(2.dp))
                 .background(color.copy(alpha = 0.2f))
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(percentage)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(2.dp))
                     .background(color)
             )
 
@@ -720,6 +709,8 @@ fun DisciplineCard(statistics: TeamStatistics) {
     Card(
         colors = cardColors,
         elevation = cardElevation,
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
@@ -748,7 +739,7 @@ fun DisciplineCard(statistics: TeamStatistics) {
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CardBadge(count = totalYellow, color = Color(0xFFFFEB3B))
-                    CardBadge(count = totalRed, color = Color(0xFFF44336))
+                    CardBadge(count = totalRed, color = com.soccertips.predictx.ui.theme.SignalNegative)
 
                     val rotation by animateFloatAsState(
                         targetValue = if (expanded.value) 180f else 0f,
@@ -800,7 +791,7 @@ fun DisciplineCard(statistics: TeamStatistics) {
                                 val percentage =
                                     cardDetail.percentage?.replace("%", "")?.toFloatOrNull()
                                         ?.div(100) ?: 0f
-                                TimelineBar(minute, cardDetail.total, percentage, Color(0xFFF44336))
+                                TimelineBar(minute, cardDetail.total, percentage, com.soccertips.predictx.ui.theme.SignalNegative)
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
                         }
@@ -843,6 +834,8 @@ fun FormationCard(statistics: TeamStatistics) {
     Card(
         colors = cardColors,
         elevation = cardElevation,
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -853,7 +846,7 @@ fun FormationCard(statistics: TeamStatistics) {
                 modifier = Modifier.padding(bottom = 12.dp)
             )
 
-            statistics.lineups.forEach { lineup ->
+            statistics.lineups?.forEach { lineup ->
                 val totalGames = statistics.fixtures.played.total
                 val percentage = if (totalGames > 0) lineup.played.toFloat() / totalGames else 0f
 
@@ -866,12 +859,12 @@ fun FormationCard(statistics: TeamStatistics) {
                     Box(
                         modifier = Modifier
                             .size(56.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(2.dp))
                             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = lineup.formation,
+                            text = lineup.formation ?: "-",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -905,7 +898,7 @@ fun FormationCard(statistics: TeamStatistics) {
                                 .clip(RoundedCornerShape(3.dp)),
                             color = MaterialTheme.colorScheme.primary,
                             trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                            strokeCap = StrokeCap.Round
+                            strokeCap = StrokeCap.Butt
                         )
                     }
                 }
@@ -922,6 +915,8 @@ fun StreaksCard(statistics: TeamStatistics) {
     Card(
         colors = cardColors,
         elevation = cardElevation,
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -940,19 +935,19 @@ fun StreaksCard(statistics: TeamStatistics) {
                     label = stringResource(R.string.wins),
                     value = statistics.biggest.streak.wins,
                     icon = Icons.AutoMirrored.Filled.TrendingUp,
-                    color = Color(0xFF4CAF50)
+                    color = com.soccertips.predictx.ui.theme.VoltLime
                 )
                 StreakItem(
                     label = stringResource(R.string.draws),
                     value = statistics.biggest.streak.draws,
                     icon = Icons.Default.Remove,
-                    color = Color(0xFFFF9800)
+                    color = com.soccertips.predictx.ui.theme.SignalWarning
                 )
                 StreakItem(
                     label = stringResource(R.string.losses),
                     value = statistics.biggest.streak.loses,
                     icon = Icons.AutoMirrored.Filled.TrendingDown,
-                    color = Color(0xFFF44336)
+                    color = com.soccertips.predictx.ui.theme.SignalNegative
                 )
             }
         }
@@ -964,7 +959,7 @@ fun StreakItem(label: String, value: Int, icon: ImageVector, color: Color) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(2.dp))
             .background(color.copy(alpha = 0.1f))
             .padding(16.dp)
     ) {
@@ -997,6 +992,8 @@ fun BiggestResultsCard(statistics: TeamStatistics) {
     Card(
         colors = cardColors,
         elevation = cardElevation,
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -1011,8 +1008,8 @@ fun BiggestResultsCard(statistics: TeamStatistics) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF4CAF50).copy(alpha = 0.1f))
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(com.soccertips.predictx.ui.theme.VoltLime.copy(alpha = 0.1f))
                     .padding(12.dp)
             ) {
                 Row(
@@ -1022,7 +1019,7 @@ fun BiggestResultsCard(statistics: TeamStatistics) {
                     Icon(
                         imageVector = Icons.Default.EmojiEvents,
                         contentDescription = null,
-                        tint = Color(0xFF4CAF50),
+                        tint = com.soccertips.predictx.ui.theme.VoltLime,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1038,11 +1035,11 @@ fun BiggestResultsCard(statistics: TeamStatistics) {
                 ) {
                     ResultItem(
                         "Home",
-                        statistics.biggest.wins.home ?: "-"
+                        statistics.biggest.wins?.home ?: "-"
                     )
                     ResultItem(
                         "Away",
-                        statistics.biggest.wins.away ?: "-"
+                        statistics.biggest.wins?.away ?: "-"
                     )
                 }
             }
@@ -1053,8 +1050,8 @@ fun BiggestResultsCard(statistics: TeamStatistics) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFF44336).copy(alpha = 0.1f))
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(com.soccertips.predictx.ui.theme.SignalNegative.copy(alpha = 0.1f))
                     .padding(12.dp)
             ) {
                 Row(
@@ -1064,7 +1061,7 @@ fun BiggestResultsCard(statistics: TeamStatistics) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.TrendingDown,
                         contentDescription = null,
-                        tint = Color(0xFFF44336),
+                        tint = com.soccertips.predictx.ui.theme.SignalNegative,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1080,11 +1077,11 @@ fun BiggestResultsCard(statistics: TeamStatistics) {
                 ) {
                     ResultItem(
                         "Home",
-                        statistics.biggest.loses.home ?: "-"
+                        statistics.biggest.loses?.home ?: "-"
                     )
                     ResultItem(
                         "Away",
-                        statistics.biggest.loses.away ?: "-"
+                        statistics.biggest.loses?.away ?: "-"
                     )
                 }
             }
@@ -1093,13 +1090,13 @@ fun BiggestResultsCard(statistics: TeamStatistics) {
 }
 
 @Composable
-fun ResultItem(location: String, score: String) {
+fun ResultItem(location: String, score: String?) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.padding(8.dp)
     ) {
         Text(
-            text = score,
+            text = score ?: "-",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
@@ -1119,6 +1116,8 @@ fun PenaltyStatisticsCard(statistics: TeamStatistics) {
     Card(
         colors = cardColors,
         elevation = cardElevation,
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -1152,7 +1151,7 @@ fun PenaltyStatisticsCard(statistics: TeamStatistics) {
                         Icon(
                             imageVector = Icons.Default.Check,
                             contentDescription = null,
-                            tint = Color(0xFF4CAF50),
+                            tint = com.soccertips.predictx.ui.theme.VoltLime,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -1165,7 +1164,7 @@ fun PenaltyStatisticsCard(statistics: TeamStatistics) {
                         text = "${statistics.penalty.scored.total} (${statistics.penalty.scored.percentage})",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF4CAF50)
+                        color = com.soccertips.predictx.ui.theme.VoltLime
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1175,9 +1174,9 @@ fun PenaltyStatisticsCard(statistics: TeamStatistics) {
                         .fillMaxWidth()
                         .height(8.dp)
                         .clip(RoundedCornerShape(4.dp)),
-                    color = Color(0xFF4CAF50),
-                    trackColor = Color(0xFF4CAF50).copy(alpha = 0.2f),
-                    strokeCap = StrokeCap.Round
+                    color = com.soccertips.predictx.ui.theme.VoltLime,
+                    trackColor = com.soccertips.predictx.ui.theme.VoltLime.copy(alpha = 0.2f),
+                    strokeCap = StrokeCap.Butt
                 )
             }
 
@@ -1192,7 +1191,7 @@ fun PenaltyStatisticsCard(statistics: TeamStatistics) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = null,
-                            tint = Color(0xFFF44336),
+                            tint = com.soccertips.predictx.ui.theme.SignalNegative,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -1205,7 +1204,7 @@ fun PenaltyStatisticsCard(statistics: TeamStatistics) {
                         text = "${statistics.penalty.missed.total} (${statistics.penalty.missed.percentage})",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFF44336)
+                        color = com.soccertips.predictx.ui.theme.SignalNegative
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1215,9 +1214,9 @@ fun PenaltyStatisticsCard(statistics: TeamStatistics) {
                         .fillMaxWidth()
                         .height(8.dp)
                         .clip(RoundedCornerShape(4.dp)),
-                    color = Color(0xFFF44336),
-                    trackColor = Color(0xFFF44336).copy(alpha = 0.2f),
-                    strokeCap = StrokeCap.Round
+                    color = com.soccertips.predictx.ui.theme.SignalNegative,
+                    trackColor = com.soccertips.predictx.ui.theme.SignalNegative.copy(alpha = 0.2f),
+                    strokeCap = StrokeCap.Butt
                 )
             }
         }
@@ -1232,6 +1231,8 @@ fun DefensiveStatsCard(statistics: TeamStatistics) {
     Card(
         colors = cardColors,
         elevation = cardElevation,
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -1250,8 +1251,8 @@ fun DefensiveStatsCard(statistics: TeamStatistics) {
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF2196F3).copy(alpha = 0.1f))
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(com.soccertips.predictx.ui.theme.VoltLime.copy(alpha = 0.1f))
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -1259,7 +1260,7 @@ fun DefensiveStatsCard(statistics: TeamStatistics) {
                         text = "${statistics.clean_sheet.total}",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2196F3)
+                        color = com.soccertips.predictx.ui.theme.VoltLime
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -1285,8 +1286,8 @@ fun DefensiveStatsCard(statistics: TeamStatistics) {
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFFF5722).copy(alpha = 0.1f))
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(com.soccertips.predictx.ui.theme.SignalWarning.copy(alpha = 0.1f))
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -1294,7 +1295,7 @@ fun DefensiveStatsCard(statistics: TeamStatistics) {
                         text = "${statistics.failed_to_score.total}",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFF5722)
+                        color = com.soccertips.predictx.ui.theme.SignalWarning
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(

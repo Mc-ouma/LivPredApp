@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Sports
@@ -45,7 +47,6 @@ import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import com.soccertips.predictx.R
-import com.soccertips.predictx.admob.InlineBannerAdView
 import com.soccertips.predictx.data.model.Fixture
 import com.soccertips.predictx.data.model.ResponseData
 import com.soccertips.predictx.data.model.prediction.Comparison
@@ -64,13 +65,15 @@ import java.time.format.DateTimeFormatter
 fun FixtureMatchDetailsScreen(
     fixtures: List<SharedViewModel.FixtureWithType>,
     predictions: Predictions?,
-    comparison: Comparison,
-    teams: Teams,
+    comparison: Comparison?,
+    teams: Teams?,
     h2h: List<H2H>,
     fixtureDetails: ResponseData,
     homeTeamId: String,
     awayTeamId: String,
-    navController: NavController
+    navController: NavController,
+    includeMetadataAndPredictions: Boolean = true,
+    carouselPagerState: PagerState = rememberPagerState(pageCount = { 4 }),
 ) {
     // Safely convert team IDs to integers, defaulting to 0 if invalid or empty
     val homeTeamIdInt = homeTeamId.toIntOrNull() ?: 0
@@ -84,35 +87,60 @@ fun FixtureMatchDetailsScreen(
 
     // Use LazyColumn for consistent scrolling behavior
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(com.soccertips.predictx.ui.theme.ObsidianVoid),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item {
-            // Prediction card section
-            if (predictions == null) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        stringResource(R.string.no_predictions_available),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.Gray
+        if (includeMetadataAndPredictions) {
+            item {
+                // Prediction card section
+                if (predictions == null || comparison == null || teams == null) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            stringResource(R.string.no_predictions_available),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.Gray
+                        )
+                    }
+                } else {
+                    PredictionCarousel(
+                        predictions = predictions,
+                        comparison = comparison,
+                        teams = teams,
+                        h2h = h2h,
+                        pagerState = carouselPagerState,
                     )
                 }
-            } else {
-                PredictionCarousel(predictions, comparison, teams, h2h)
             }
-        }
 
-        item {
-            // Fixture detail card
-            FixtureDetailCard(fixture = fixtureDetails.fixture)
-        }
-
-        item {
-            InlineBannerAdView()
+            item {
+                // Fixture detail card
+                FixtureDetailCard(fixture = fixtureDetails.fixture)
+            }
+        } else {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .background(com.soccertips.predictx.ui.theme.VoltLime)
+                    )
+                    Text(
+                        text = stringResource(R.string.recent_form_header),
+                        style = com.soccertips.predictx.ui.theme.FultraMonoLabel,
+                        color = com.soccertips.predictx.ui.theme.SwissMuted
+                    )
+                }
+            }
         }
 
         item {
@@ -243,8 +271,10 @@ fun FixtureCard(
     Card(
         colors = cardColors,
         elevation = cardElevation,
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
         modifier =
-            Modifier.fillMaxWidth().padding(4.dp).clickable {
+            Modifier.fillMaxWidth().padding(vertical = 2.dp).clickable {
                 navController.navigate(
                     Routes.FixtureDetails.createRoute(fixture.fixture.id.toString())
                 )
@@ -258,6 +288,8 @@ fun FixtureCard(
                             rememberAsyncImagePainter(
                                 ImageRequest.Builder(LocalContext.current)
                                     .data(fixture.teams.home.logo)
+                                    .size(96, 96)
+                                    .precision(coil.size.Precision.INEXACT)
                                     .crossfade(true)
                                     .build()
                             ),
@@ -279,6 +311,8 @@ fun FixtureCard(
                             rememberAsyncImagePainter(
                                 ImageRequest.Builder(LocalContext.current)
                                     .data(fixture.teams.away.logo)
+                                    .size(96, 96)
+                                    .precision(coil.size.Precision.INEXACT)
                                     .crossfade(true)
                                     .build()
                             ),
@@ -332,7 +366,7 @@ fun getCardColor(
     return when {
         // Match is a draw
         fixture.score.fulltime.home == fixture.score.fulltime.away ->
-            MaterialTheme.colorScheme.surfaceVariant
+            com.soccertips.predictx.ui.theme.ObsidianSurfaceHigh
 
         // Home team logic
         isHome -> {
@@ -340,9 +374,9 @@ fun getCardColor(
                 (fixture.teams.away.winner == true &&
                         fixture.teams.away.id == teamId.homeTeamId)
             ) {
-                Color.Green.copy(alpha = 0.3f)
+                com.soccertips.predictx.ui.theme.VoltLimeSurface
             } else {
-                Color.Red.copy(alpha = 0.3f)
+                com.soccertips.predictx.ui.theme.SignalNegativeSurface
             }
         }
 
@@ -352,14 +386,14 @@ fun getCardColor(
                 (fixture.teams.home.winner == true &&
                         fixture.teams.home.id == teamId.awayTeamId)
             ) {
-                Color.Green.copy(alpha = 0.3f)
+                com.soccertips.predictx.ui.theme.VoltLimeSurface
             } else {
-                Color.Red.copy(alpha = 0.3f)
+                com.soccertips.predictx.ui.theme.SignalNegativeSurface
             }
         }
 
         // Default fallback
-        else -> MaterialTheme.colorScheme.surfaceVariant
+        else -> com.soccertips.predictx.ui.theme.ObsidianSurfaceHigh
     }
 }
 
@@ -388,35 +422,43 @@ fun FixtureDetailCard(fixture: Fixture) {
     Card(
         colors = cardColors,
         elevation = cardElevation,
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 0.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            // Date info
-            FixtureDetailRow(icon = Icons.Default.CalendarMonth, text = date)
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Referee info
-            FixtureDetailRow(icon = Icons.Default.Sports, text = referee)
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Venue info
-            FixtureDetailRow(icon = Icons.Default.Stadium, text = venueName)
-
-            // Only show city if different from venue name to avoid redundancy
-            if (!venueName.contains(venueCity, ignoreCase = true)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(com.soccertips.predictx.ui.theme.ObsidianSurfaceHigh)
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(modifier = Modifier.size(6.dp).background(com.soccertips.predictx.ui.theme.VoltLime))
                 Text(
-                    text = venueCity,
-                    modifier =
-                        Modifier.padding(start = 8.dp, end = 8.dp)
-                            .align(Alignment.CenterHorizontally),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                    text = stringResource(R.string.match_info_header),
+                    style = com.soccertips.predictx.ui.theme.FultraMonoLabel,
+                    color = com.soccertips.predictx.ui.theme.SwissWhite
+                )
+            }
+            androidx.compose.material3.HorizontalDivider(
+                thickness = 1.dp,
+                color = com.soccertips.predictx.ui.theme.ObsidianHairline
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FixtureDetailRow(icon = Icons.Default.CalendarMonth, text = date)
+                FixtureDetailRow(icon = Icons.Default.Sports, text = referee)
+                FixtureDetailRow(
+                    icon = Icons.Default.Stadium,
+                    text = if (!venueName.contains(venueCity, ignoreCase = true) && venueCity != "-") {
+                        "$venueName · $venueCity"
+                    } else {
+                        venueName
+                    }
                 )
             }
         }
@@ -426,25 +468,23 @@ fun FixtureDetailCard(fixture: Fixture) {
 @Composable
 private fun FixtureDetailRow(icon: ImageVector, text: String) {
     Row(
-        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+        modifier = Modifier.padding(horizontal = 14.dp).fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
+        horizontalArrangement = Arrangement.Start
     ) {
         Icon(
             imageVector = icon,
             modifier = Modifier.size(16.dp),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary
+            tint = com.soccertips.predictx.ui.theme.VoltLime
         )
         Text(
             text = text,
-            modifier =
-                Modifier.padding(start = 8.dp, end = 8.dp)
-                    .align(Alignment.CenterVertically),
+            modifier = Modifier.padding(start = 10.dp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            style = MaterialTheme.typography.bodySmall,
+            color = com.soccertips.predictx.ui.theme.SwissMuted,
         )
     }
 }

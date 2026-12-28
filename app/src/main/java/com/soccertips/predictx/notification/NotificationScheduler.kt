@@ -6,14 +6,19 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.work.Constraints
 import androidx.work.Data
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.soccertips.predictx.data.local.entities.FavoriteItem
 import com.soccertips.predictx.util.DelayedNotificationWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -22,13 +27,81 @@ import timber.log.Timber
 
 class NotificationScheduler @Inject constructor(@ApplicationContext private val context: Context) {
 
+    companion object {
+        const val ACTION_MATCH_REMINDER = "com.soccertips.predictx.ACTION_MATCH_REMINDER"
+        private const val REMINDER_LEAD_MINUTES = 15L
+        private const val UPDATE_INTERVAL_MINUTES = 15L
+        private val TERMINAL_STATUSES = setOf(
+            "FT", "AET", "PEN", "FINISHED", "MATCH FINISHED", "COMPLETE",
+            "PST", "POSTPONED", "CANC", "CANCELLED", "ABD", "AWD", "WO"
+        )
+
+        internal fun isTerminalStatus(status: String?): Boolean {
+            return status?.trim()?.uppercase() in TERMINAL_STATUSES
+        }
+
+        internal fun calculateKickoffTimeMillis(
+            mDate: String?,
+            mTime: String?,
+            zoneId: ZoneId = ZoneId.systemDefault()
+        ): Long {
+            if (mDate.isNullOrBlank() || mTime.isNullOrBlank()) return 0L
+            return try {
+                val dateTime = LocalDateTime.parse(
+                    "${mDate.trim()} ${mTime.trim()}",
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+                )
+                dateTime.atZone(zoneId).toInstant().toEpochMilli()
+            } catch (e: Exception) {
+                Timber.e(e, "Error parsing match date/time: $mDate $mTime")
+                0L
+            }
+        }
+
+        internal fun calculateReminderTimeMillis(
+            mDate: String?,
+            mTime: String?,
+            zoneId: ZoneId = ZoneId.systemDefault()
+        ): Long {
+            val kickoff = calculateKickoffTimeMillis(mDate, mTime, zoneId)
+            return if (kickoff > 0L) kickoff - TimeUnit.MINUTES.toMillis(REMINDER_LEAD_MINUTES) else 0L
+        }
+
+        internal fun calculateUpdateInitialDelayMillis(
+            mDate: String?,
+            mTime: String?,
+            nowMillis: Long = System.currentTimeMillis(),
+            zoneId: ZoneId = ZoneId.systemDefault()
+        ): Long {
+            val kickoff = calculateKickoffTimeMillis(mDate, mTime, zoneId)
+            if (kickoff <= 0L) return 0L
+            return (kickoff - nowMillis).coerceAtLeast(0L)
+        }
+    }
+
+    /**
+     * Convenience entry point that schedules both the 15-minute pre-match reminder
+     * and the kickoff-aligned periodic live score updates for a saved fixture.
+     */
+    fun scheduleAllForFavorite(item: FavoriteItem) {
+        if (isTerminalStatus(item.mStatus)) {
+            Timber.d("Skipping notifications for completed fixture ${item.fixtureId} (${item.mStatus})")
+            return
+        }
+        scheduleMatchNotification(item)
+        scheduleMatchUpdates(item)
+    }
+
     fun scheduleMatchNotification(item: FavoriteItem) {
         try {
-            val notificationTime = calculateNotificationTime(item)
+            if (isTerminalStatus(item.mStatus)) return
+            val notificationTime = calculateReminderTimeMillis(item.mDate, item.mTime)
 
             if (notificationTime > System.currentTimeMillis()) {
                 Timber.d(
-                        "Scheduling notification for match ${item.fixtureId} at time: ${LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(notificationTime), ZoneId.systemDefault())}"
+                    "Scheduling reminder for match ${item.fixtureId} at ${
+                        LocalDateTime.ofInstant(Instant.ofEpochMilli(notificationTime), ZoneId.systemDefault())
+                    }"
                 )
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -37,39 +110,52 @@ class NotificationScheduler @Inject constructor(@ApplicationContext private val 
                     scheduleWithWorkManager(item, notificationTime)
                 }
             } else {
-                Timber.w(
-                        "Cannot schedule notification for ${item.fixtureId}: notification time is in the past"
-                )
+                Timber.d("Reminder time for ${item.fixtureId} is already in the past; skipping pre-match alarm")
             }
         } catch (e: Exception) {
             Timber.e(e, "Failed to schedule notification for match ${item.fixtureId}")
         }
     }
 
-    private fun calculateNotificationTime(item: FavoriteItem): Long {
+    /**
+     * Schedules live match score updates starting at kickoff (not hours/days ahead),
+     * requiring network connectivity and repeating every 15 minutes until match ends.
+     */
+    fun scheduleMatchUpdates(item: FavoriteItem) {
         try {
-            // Parse the match date and time
-            val dateTime =
-                    LocalDateTime.parse(
-                            "${item.mDate} ${item.mTime}",
-                            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
-                    )
+            if (isTerminalStatus(item.mStatus)) return
 
-            // Schedule notification 15 minutes before match
-            val notificationTime =
-                    dateTime.minusMinutes(15)
-                            .atZone(ZoneId.systemDefault())
-                            .toInstant()
-                            .toEpochMilli()
+            val initialDelayMs = calculateUpdateInitialDelayMillis(item.mDate, item.mTime)
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+
+            val updateData = Data.Builder()
+                .putString("fixtureId", item.fixtureId)
+                .build()
+
+            val uniqueWorkName = "update_notification_${item.fixtureId}"
+            val updateWork = PeriodicWorkRequestBuilder<UpdateMatchNotificationWorker>(
+                UPDATE_INTERVAL_MINUTES,
+                TimeUnit.MINUTES
+            )
+                .setConstraints(constraints)
+                .setInitialDelay(initialDelayMs, TimeUnit.MILLISECONDS)
+                .setInputData(updateData)
+                .addTag(uniqueWorkName)
+                .build()
+
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                uniqueWorkName,
+                ExistingPeriodicWorkPolicy.KEEP,
+                updateWork
+            )
 
             Timber.d(
-                    "Calculated notification time for match ${item.fixtureId}: ${LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(notificationTime), ZoneId.systemDefault())}"
+                "Scheduled live updates for ${item.fixtureId} (initialDelay=${initialDelayMs / 60_000} min)"
             )
-            return notificationTime
         } catch (e: Exception) {
-            Timber.e(e, "Error parsing date/time for match ${item.fixtureId}")
-            // Return a time in the past to prevent scheduling
-            return 0L
+            Timber.e(e, "Failed to schedule match updates for ${item.fixtureId}")
         }
     }
 
@@ -78,133 +164,113 @@ class NotificationScheduler @Inject constructor(@ApplicationContext private val 
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
         if (alarmManager.canScheduleExactAlarms()) {
-            val intent =
-                    Intent(context, NotificationReceiver::class.java).apply {
-                        // Adding action to comply with Android 15 intent security requirements
-                        action = "com.soccertips.predictx.ACTION_MATCH_REMINDER"
-                        putExtra("fixtureId", item.fixtureId)
-                        putExtra("homeTeam", item.homeTeam)
-                        putExtra("awayTeam", item.awayTeam)
-                        putExtra("mDate", item.mDate)
-                        putExtra("mTime", item.mTime)
-                        putExtra("hLogoPath", item.hLogoPath)
-                        putExtra("aLogoPath", item.aLogoPath)
-                        putExtra("league", item.league)
-                        putExtra("mStatus", item.mStatus)
-                        putExtra("outcome", item.outcome)
-                        putExtra("pick", item.pick)
-                        putExtra("color", item.color)
-                        putExtra("leagueLogo", item.leagueLogo)
-                        putExtra("notification_type", "match_reminder")
-                    }
+            val intent = Intent(context, NotificationReceiver::class.java).apply {
+                action = ACTION_MATCH_REMINDER
+                putExtra("fixtureId", item.fixtureId)
+                putExtra("homeTeam", item.homeTeam)
+                putExtra("awayTeam", item.awayTeam)
+                putExtra("mDate", item.mDate)
+                putExtra("mTime", item.mTime)
+                putExtra("hLogoPath", item.hLogoPath)
+                putExtra("aLogoPath", item.aLogoPath)
+                putExtra("league", item.league)
+                putExtra("mStatus", item.mStatus)
+                putExtra("outcome", item.outcome)
+                putExtra("pick", item.pick)
+                putExtra("color", item.color)
+                putExtra("leagueLogo", item.leagueLogo)
+                putExtra("completedTimestamp", item.completedTimestamp)
+                putExtra("notification_type", "match_reminder")
+            }
 
-            // Create a unique request code based on fixture ID and notification time
-            val requestCode = (item.fixtureId.hashCode() + (notificationTime % 10000)).toInt()
-
-            val pendingIntent =
-                    PendingIntent.getBroadcast(
-                            context,
-                            requestCode,
-                            intent,
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
+            val requestCode = item.fixtureId.hashCode()
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                requestCode,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
 
             try {
-                alarmManager.setAlarmClock(
-                        AlarmManager.AlarmClockInfo(notificationTime, pendingIntent),
-                        pendingIntent
+                // Policy-compliant exact alarm (avoids setAlarmClock() lock-screen alarm icon)
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    notificationTime,
+                    pendingIntent
                 )
                 Timber.d(
-                        "Successfully scheduled AlarmManager notification for ${item.fixtureId} with requestCode $requestCode"
+                    "Scheduled exact AlarmManager reminder for ${item.fixtureId} (requestCode=$requestCode)"
                 )
+            } catch (e: SecurityException) {
+                Timber.w(e, "Exact alarm permission revoked - falling back to WorkManager")
+                scheduleWithWorkManager(item, notificationTime)
             } catch (e: Exception) {
-                Timber.e(
-                        e,
-                        "Failed to schedule AlarmManager notification - falling back to WorkManager"
-                )
+                Timber.e(e, "Failed to schedule AlarmManager reminder - falling back to WorkManager")
                 scheduleWithWorkManager(item, notificationTime)
             }
         } else {
-            // Fall back to WorkManager if exact alarms are not available
-            Timber.d(
-                    "Cannot schedule exact alarms, falling back to WorkManager for ${item.fixtureId}"
-            )
+            Timber.d("Exact alarms unavailable; falling back to WorkManager for ${item.fixtureId}")
             scheduleWithWorkManager(item, notificationTime)
         }
     }
 
     private fun scheduleWithWorkManager(item: FavoriteItem, notificationTime: Long) {
         val delay = notificationTime - System.currentTimeMillis()
+        if (delay <= 0L) return
 
-        if (delay <= 0) {
-            Timber.w(
-                    "Attempted to schedule notification in the past for ${item.fixtureId}. Skipping."
-            )
-            return
-        }
+        val inputData = Data.Builder()
+            .putString("fixtureId", item.fixtureId)
+            .putString("homeTeam", item.homeTeam)
+            .putString("awayTeam", item.awayTeam)
+            .putString("mTime", item.mTime)
+            .putString("mDate", item.mDate)
+            .putString("league", item.league)
+            .putString("mStatus", item.mStatus)
+            .putString("outcome", item.outcome)
+            .putString("pick", item.pick)
+            .putInt("color", item.color)
+            .putString("hLogoPath", item.hLogoPath)
+            .putString("aLogoPath", item.aLogoPath)
+            .putString("leagueLogo", item.leagueLogo)
+            .putLong("completedTimestamp", item.completedTimestamp)
+            .build()
 
-        val inputData =
-                Data.Builder()
-                        .putString("fixtureId", item.fixtureId)
-                        .putString("homeTeam", item.homeTeam)
-                        .putString("awayTeam", item.awayTeam)
-                        .putString("mTime", item.mTime)
-                        .putString("mDate", item.mDate)
-                        .putString("league", item.league)
-                        .putString("mStatus", item.mStatus)
-                        .putString("outcome", item.outcome)
-                        .putString("pick", item.pick)
-                        .putInt("color", item.color)
-                        .putString("hLogoPath", item.hLogoPath)
-                        .putString("aLogoPath", item.aLogoPath)
-                        .putString("leagueLogo", item.leagueLogo)
-                        .putLong("completedTimestamp", item.completedTimestamp)
-                        .build()
-
-        // Create a unique work name based on fixture ID
         val uniqueWorkName = "match_notification_${item.fixtureId}"
+        val notificationWork = OneTimeWorkRequestBuilder<DelayedNotificationWorker>()
+            .setInputData(inputData)
+            .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+            .addTag(uniqueWorkName)
+            .build()
 
-        val notificationWork =
-                OneTimeWorkRequestBuilder<DelayedNotificationWorker>()
-                        .setInputData(inputData)
-                        .setInitialDelay(delay, TimeUnit.MILLISECONDS)
-                        .addTag(uniqueWorkName)
-                        .build()
-
-        // Use enqueueUniqueWork with REPLACE policy to prevent duplicate jobs
         WorkManager.getInstance(context)
-                .enqueueUniqueWork(uniqueWorkName, ExistingWorkPolicy.REPLACE, notificationWork)
-        Timber.d(
-                "Scheduled notification for ${item.fixtureId} with WorkManager (DelayedNotificationWorker) with delay: $delay ms, uniqueWorkName: $uniqueWorkName"
-        )
+            .enqueueUniqueWork(uniqueWorkName, ExistingWorkPolicy.REPLACE, notificationWork)
+        Timber.d("Scheduled WorkManager reminder for ${item.fixtureId} (delay=${delay / 60_000} min)")
     }
 
     fun cancelNotification(fixtureId: String) {
         try {
-            // Cancel AlarmManager notification
-            val intent =
-                    Intent(context, NotificationReceiver::class.java).apply {
-                        action = "com.soccertips.predictx.ACTION_MATCH_REMINDER"
-                    }
-            val pendingIntent =
-                    PendingIntent.getBroadcast(
-                            context,
-                            fixtureId.hashCode(),
-                            intent,
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
+            val intent = Intent(context, NotificationReceiver::class.java).apply {
+                action = ACTION_MATCH_REMINDER
+            }
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                fixtureId.hashCode(),
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
 
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             alarmManager.cancel(pendingIntent)
 
-            // Cancel WorkManager notification using unique work name
-            val uniqueWorkName = "match_notification_$fixtureId"
-            WorkManager.getInstance(context).cancelUniqueWork(uniqueWorkName)
+            val workManager = WorkManager.getInstance(context)
+            val reminderWorkName = "match_notification_$fixtureId"
+            val updateWorkName = "update_notification_$fixtureId"
+            workManager.cancelUniqueWork(reminderWorkName)
+            workManager.cancelAllWorkByTag(reminderWorkName)
+            workManager.cancelUniqueWork(updateWorkName)
+            workManager.cancelAllWorkByTag(updateWorkName)
 
-            // Also cancel by tag for backward compatibility
-            WorkManager.getInstance(context).cancelAllWorkByTag(uniqueWorkName)
-
-            Timber.d("Cancelled all notifications for fixture $fixtureId")
+            Timber.d("Cancelled reminder and live updates for fixture $fixtureId")
         } catch (e: Exception) {
             Timber.e(e, "Failed to cancel notifications for fixture $fixtureId")
         }

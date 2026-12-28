@@ -85,6 +85,9 @@ import com.soccertips.predictx.data.model.standings.TeamStanding
 import com.soccertips.predictx.data.model.team.teamscreen.Response
 import com.soccertips.predictx.data.model.team.teamscreen.TeamStatistics
 import com.soccertips.predictx.ui.UiState
+import com.soccertips.predictx.ui.components.PagerSettledHaptics
+import com.soccertips.predictx.ui.components.SwissScrollableSwipeTabs
+import com.soccertips.predictx.ui.components.swissPagerPageTransition
 import com.soccertips.predictx.ui.fixturedetails.EmptyScreen
 import com.soccertips.predictx.ui.fixturedetails.ErrorScreen
 import com.soccertips.predictx.ui.theme.LocalCardColors
@@ -152,11 +155,6 @@ fun TeamScreen(
                     viewModel.getPlayers(teamId)
                 }
             }
-            val transfersDeferred = async {
-                if (!viewModel.isTransfersDataLoaded) {
-                    viewModel.getTransfers(teamId)
-                }
-            }
             val nextFixturesDeferred = async {
                 if (!viewModel.isFixturesDataLoaded) {
                     viewModel.getNextFixtures(season, teamId, "10")
@@ -177,7 +175,6 @@ fun TeamScreen(
                 teamDataDeferred,
                 teamDeferred,
                 playersDeferred,
-                transfersDeferred,
                 nextFixturesDeferred,
                 standingsDeferred,
                 fixturesDeferred
@@ -187,9 +184,15 @@ fun TeamScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        containerColor = com.soccertips.predictx.ui.theme.ObsidianVoid,
         topBar = {
-            TopAppBar(
-                title = {
+            Column {
+                TopAppBar(
+                    colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                        containerColor = com.soccertips.predictx.ui.theme.ObsidianVoid,
+                        scrolledContainerColor = com.soccertips.predictx.ui.theme.ObsidianVoid
+                    ),
+                    title = {
                     when (val state = teamDataState) {
                         is UiState.Success<*> -> {
                             val data = state.data
@@ -296,6 +299,11 @@ fun TeamScreen(
                     }
                 }
             )
+            androidx.compose.material3.HorizontalDivider(
+                thickness = 1.dp,
+                color = com.soccertips.predictx.ui.theme.ObsidianHairline
+            )
+            }
         }
     ) { paddingValues ->
         if (isTeamDataLoading || isPlayersLoading || isFixturesLoading || isTeamLoading) {
@@ -394,7 +402,7 @@ fun TeamsTab(
     val pagerState = rememberPagerState { pages.size }
     val coroutineScope = rememberCoroutineScope()
 
-    val transfersFlow = viewModel.getTransfers(teamId)
+    val transfersFlow = remember(viewModel, teamId) { viewModel.getTransfers(teamId) }
     val transfers = transfersFlow.collectAsLazyPagingItems()
 
     // Remember the current tab selection and prevent recomposition
@@ -414,8 +422,10 @@ fun TeamsTab(
         }
     }
 
+    PagerSettledHaptics(pagerState)
+
     Column(modifier = Modifier.fillMaxSize()) {
-        // Tab Row
+        // Swiss scrollable finger-tracked swipe tabs
         TeamsTabRow(
             pages = pages,
             pagerState = pagerState,
@@ -423,16 +433,20 @@ fun TeamsTab(
             onTabSelected = currentOnTabSelected
         )
 
-        // Horizontal Pager for Tab Content
+        // Horizontal Pager for Tab Content with 1-page prefetch
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxWidth().weight(1f),
             userScrollEnabled = true,
-            beyondViewportPageCount = 0,
+            beyondViewportPageCount = 1,
             key = { pages[it] }
         ) { page ->
             val selectedTab = pages[page]
-
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .swissPagerPageTransition(pagerState, page)
+            ) {
             when (selectedTab) {
                 TeamStatisticsTab.OVERVIEW -> {
                     ShowDataOrLoading(
@@ -510,6 +524,7 @@ fun TeamsTab(
                     )
                 }
             }
+            }
         }
     }
 }
@@ -544,7 +559,6 @@ fun <T> ShowDataOrLoading(state: UiState<T>, content: @Composable (T) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TeamsTabRow(
     pages: Array<TeamStatisticsTab>,
@@ -552,41 +566,13 @@ fun TeamsTabRow(
     coroutineScope: CoroutineScope,
     onTabSelected: (TeamStatisticsTab) -> Unit
 ) {
-    SecondaryScrollableTabRow(
-        selectedTabIndex = pagerState.currentPage,
-    ) {
-        pages.forEachIndexed { index, tab ->
-            val title = stringResource(id = tab.title)
-            val icon =
-                when (tab) {
-                    TeamStatisticsTab.OVERVIEW -> Icons.Default.Home
-                    TeamStatisticsTab.FIXTURES -> Icons.Default.Schedule
-                    TeamStatisticsTab.SQUAD -> Icons.Default.Group
-                    TeamStatisticsTab.RESULTS -> Icons.Default.Checklist
-                    TeamStatisticsTab.TRANSFERS -> Icons.Default.SyncAlt
-                    TeamStatisticsTab.STANDINGS -> Icons.Default.StackedBarChart
-                }
-            Tab(
-                selected = pagerState.currentPage == index,
-                onClick = {
-                    coroutineScope.launch { pagerState.animateScrollToPage(index) }
-                    onTabSelected(tab)
-                },
-                text = {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(8.dp)
-                    ) {
-                        Icon(imageVector = icon, contentDescription = title)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(title)
-                    }
-                },
-                selectedContentColor = MaterialTheme.colorScheme.primary,
-                unselectedContentColor = MaterialTheme.colorScheme.onSurface
-            )
-        }
-    }
+    val titles = pages.map { stringResource(id = it.title) }
+    SwissScrollableSwipeTabs(
+        titles = titles,
+        pagerState = pagerState,
+        showIndexNumbers = true,
+        onTabSelected = { idx -> onTabSelected(pages[idx]) }
+    )
 }
 
 @Composable
@@ -597,7 +583,9 @@ fun TeamInfoCard(statistics: Response, modifier: Modifier = Modifier) {
     Card(
         colors = cardColors,
         elevation = cardElevation,
-        modifier = modifier.fillMaxWidth().padding(16.dp),
+        shape = MaterialTheme.shapes.small,
+        border = com.soccertips.predictx.ui.theme.LocalCardBorder.current,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             // Team Logo and Name

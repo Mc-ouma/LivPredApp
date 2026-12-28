@@ -5,20 +5,23 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
@@ -33,8 +36,9 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.soccertips.predictx.admob.AdStateManager
 import com.soccertips.predictx.admob.AppOpenAdManager
 import com.soccertips.predictx.admob.InterstitialAdManager
-import com.soccertips.predictx.admob.RewardedAdManager
 import com.soccertips.predictx.ui.theme.PredictXTheme
+import com.soccertips.predictx.ui.theme.ThemeMode
+import com.soccertips.predictx.ui.theme.ThemePreferences
 import com.soccertips.predictx.update.CustomAppUpdateManager
 import com.soccertips.predictx.update.UpdateHandler
 import com.soccertips.predictx.util.DevicePerformanceManager
@@ -46,6 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.checkerframework.checker.initialization.qual.Initialized
 import timber.log.Timber
 
 /**
@@ -58,15 +63,16 @@ import timber.log.Timber
 @Composable
 private fun AdInitializedContent(
     interstitialAdManager: InterstitialAdManager,
-    rewardedAdManager: RewardedAdManager,
     devicePerformanceManager: DevicePerformanceManager,
+    isMobileAdsInitialized: Boolean,
     content: @Composable () -> Unit
 ) {
     // Get the current activity context in the composable context
     val activity = LocalContext.current as? AppCompatActivity
 
     // Use LaunchedEffect to initialize ad managers after first composition
-    LaunchedEffect(Unit) {
+    LaunchedEffect(isMobileAdsInitialized) {
+        if (!isMobileAdsInitialized) return@LaunchedEffect
         // Device-aware delay - longer on low-memory devices to prioritize UI
         val isLowMemory = devicePerformanceManager.isLowMemoryDevice()
         val initDelay = if (isLowMemory) {
@@ -81,24 +87,18 @@ private fun AdInitializedContent(
         activity?.let {
             // Set up ad managers with Activity context
             interstitialAdManager.setActivityContext(it)
-            interstitialAdManager.useActivityContextForAdLoading(true)
-            rewardedAdManager.setActivityContext(it)
-            rewardedAdManager.useActivityContextForAdLoading(true)
 
             // On low-memory devices, skip aggressive preloading during startup
             // Ads will be loaded when needed
             if (!isLowMemory) {
-                // PRELOAD BOTH ad types immediately for faster availability
-                // This significantly reduces latency when ads are needed
+                // Preload interstitial ad for faster availability
                 interstitialAdManager.loadAdIfNeeded()
-                rewardedAdManager.loadAdIfNeeded()
-                Timber.d("Ad managers initialized - preloading interstitial and rewarded ads")
+                Timber.d("Ad managers initialized - preloading interstitial ad")
             } else {
                 Timber.d("Ad managers initialized - skipping preload on low-memory device")
                 // Defer preloading on low-memory devices
                 delay(devicePerformanceManager.getStartupConfig().deferPreloadingMs)
                 interstitialAdManager.loadAdIfNeeded()
-                // Only preload rewarded ads if really needed (they're used less frequently)
             }
         }
     }
@@ -127,9 +127,6 @@ class MainActivity : AppCompatActivity() {
     lateinit var interstitialAdManager: InterstitialAdManager
 
     @Inject
-    lateinit var rewardedAdManager: RewardedAdManager
-
-    @Inject
     lateinit var devicePerformanceManager: DevicePerformanceManager
 
     // Custom Update Manager
@@ -142,6 +139,13 @@ class MainActivity : AppCompatActivity() {
     // In-app review manager
     private val reviewManager: ReviewManager by lazy { ReviewManagerFactory.create(this) }
     private val fixtureId = mutableStateOf<String?>(null)
+    val pendingReportNavigation = mutableStateOf<PendingReportNavigation?>(null)
+
+    data class PendingReportNavigation(
+        val categoryUrl: String,
+        val date: String,
+        val timestamp: Long = System.currentTimeMillis()
+    )
 
     val sharedPrefs by lazy { getSharedPreferences("app_prefs", MODE_PRIVATE) }
 
@@ -157,6 +161,8 @@ class MainActivity : AppCompatActivity() {
 
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        ThemePreferences.init(applicationContext)
+        initializeViewTreeOwners()
 
         // Handle notification intents on app launch
         intent?.let { handleNotificationIntent(it) }
@@ -172,23 +178,32 @@ class MainActivity : AppCompatActivity() {
 
         // Set content and observe the splash state
         setContent {
-            val isReady by splashViewModel.isReady.collectAsState()
+            val isReady by splashViewModel.isReady.collectAsStateWithLifecycle()
+            val isMobileAdsInitialized by (applicationContext as App).isMobileAdsInitialized.collectAsStateWithLifecycle()
 
             // Only show content when ready
             if (isReady) {
                 // Initialize ad managers after UI is ready
                 AdInitializedContent(
                     interstitialAdManager = interstitialAdManager,
-                    rewardedAdManager = rewardedAdManager,
                     devicePerformanceManager = devicePerformanceManager,
+                    isMobileAdsInitialized = isMobileAdsInitialized,
                 ) {
-                    PredictXTheme {
+                    val themeMode by ThemePreferences.themeMode.collectAsStateWithLifecycle()
+                    val isDarkTheme = when (themeMode) {
+                        ThemeMode.DARK -> true
+                        ThemeMode.LIGHT -> false
+                        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                    }
+                    PredictXTheme(darkTheme = isDarkTheme) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.surface
+                            color = MaterialTheme.colorScheme.background
                         ) {
                             AppNavigation(
                                 fixtureId = fixtureId.value,
+                                pendingReportNav = pendingReportNavigation.value,
+                                onReportNavConsumed = { pendingReportNavigation.value = null }
                             )
                         }
 
@@ -216,6 +231,22 @@ class MainActivity : AppCompatActivity() {
             delay(1000) // Wait for splash to complete
             initializeBackgroundComponents()
         }
+
+    }
+
+    override fun setContentView(view: View?, params: ViewGroup.LayoutParams?) {
+        initializeViewTreeOwners()
+        super.setContentView(view, params)
+    }
+
+    override fun setContentView(view: View?) {
+        initializeViewTreeOwners()
+        super.setContentView(view)
+    }
+
+    override fun setContentView(layoutResID: Int) {
+        initializeViewTreeOwners()
+        super.setContentView(layoutResID)
     }
 
     private suspend fun initializeBackgroundComponents() {
@@ -356,6 +387,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1001
+        const val ACTION_VIEW_MATCHDAY_REPORT = "com.soccertips.predictx.ACTION_VIEW_MATCHDAY_REPORT"
     }
 
     private fun maybeShowReview() {
@@ -398,6 +430,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onResume() {
+        // When MainActivity resumes in the foreground, reset any stale full-screen ad flag before lifecycle callbacks
+        if (::adStateManager.isInitialized && adStateManager.isFullScreenAdShowing()) {
+            Timber.tag("MainActivity").d("Resetting stale full-screen ad flag on MainActivity onResume")
+            adStateManager.setFullScreenAdShowing(false)
+        }
+
         super.onResume()
 
         // For IMMEDIATE updates that were interrupted - use custom update manager
@@ -455,15 +493,13 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch(Dispatchers.Main) {
             when {
-                action == "com.soccertips.predictx.ACTION_VIEW_BETTING_SUCCESS" ||
+                action == ACTION_VIEW_MATCHDAY_REPORT ||
+                        action == "com.soccertips.predictx.ACTION_VIEW_BETTING_SUCCESS" ||
+                        action == "com.soccertips.predictx.ACTION_VIEW_BETTING_HISTORY" ||
+                        notificationType == "matchday_report" ||
                         notificationType == "betting_success" -> {
-                    Timber.d("Handling betting success intent")
+                    Timber.d("Handling matchday accuracy report intent")
                     handleBettingSuccessIntent(intent)
-                }
-
-                action == "com.soccertips.predictx.ACTION_VIEW_BETTING_HISTORY" -> {
-                    Timber.d("Handling betting history intent")
-                    handleBettingHistoryIntent(intent)
                 }
 
                 action == "com.soccertips.predictx.ACTION_VIEW_MATCH" -> {
@@ -489,14 +525,18 @@ class MainActivity : AppCompatActivity() {
             logBettingSuccessEvent(date, matchCount, winCount, successRate)
         }
 
-        // Store the category URL for navigation
+        // Store the category URL + date for both cold-start and warm-tap Compose observation
         if (categoryUrl.isNotEmpty()) {
-            Timber.d("Storing navigation data: categoryUrl=$categoryUrl, date=$date")
+            Timber.d("Routing matchday report: categoryUrl=$categoryUrl, date=$date")
             sharedPrefs.edit {
                 putString("pending_navigation_category_url", categoryUrl)
                 putString("pending_navigation_date", date)
                 putBoolean("pending_navigation_from_betting_success", true)
             }
+            pendingReportNavigation.value = PendingReportNavigation(
+                categoryUrl = categoryUrl,
+                date = date
+            )
         }
 
         // Note: Navigation will be handled by AppNavigation compose function
@@ -525,13 +565,13 @@ class MainActivity : AppCompatActivity() {
     private fun shareSuccess(matchCount: String, successRate: String, date: String) {
         val shareText =
             """
-                🎉 Perfect Betting Day! 🎉
-    
-                📅 Date: $date
-                🏆 All $matchCount matches won!
-                🎯 Success Rate: $successRate%
-    
-                #BettingSuccess #PerfectDay #SoccerTips
+                Fultra Matchday Analytics Report
+
+                Date: $date
+                Matches Confirmed: $matchCount
+                Model Accuracy: $successRate%
+
+                #Fultra #FootballAnalytics #MatchStats
             """.trimIndent()
 
         startActivity(
@@ -541,7 +581,7 @@ class MainActivity : AppCompatActivity() {
                     type = "text/plain"
                     putExtra(Intent.EXTRA_TEXT, shareText)
                 },
-                "Share Betting Success"
+                getString(R.string.share_success)
             )
         )
     }

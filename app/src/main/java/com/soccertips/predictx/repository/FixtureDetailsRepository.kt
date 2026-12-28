@@ -1,5 +1,7 @@
 package com.soccertips.predictx.repository
 
+import com.soccertips.predictx.data.model.DailyFixturesResponse
+import com.soccertips.predictx.data.model.DailyPredictionResponse
 import com.soccertips.predictx.data.model.ResponseData
 import com.soccertips.predictx.data.model.events.FixtureEventsResponse
 import com.soccertips.predictx.data.model.headtohead.HeadToHeadResponse
@@ -45,6 +47,14 @@ constructor(
 
     suspend fun getPredictions(fixtureId: String): PredictionResponse =
         fixtureDetailsService.getPredictions(fixtureId)
+
+    suspend fun getFixturesByDate(
+        date: String,
+        timezone: String,
+    ): DailyFixturesResponse = fixtureDetailsService.getFixturesByDate(date, timezone)
+
+    suspend fun getPredictionSummary(fixtureId: String): DailyPredictionResponse =
+        fixtureDetailsService.getPredictionSummary(fixtureId)
 
     suspend fun getLastFixtures(
         season: String,

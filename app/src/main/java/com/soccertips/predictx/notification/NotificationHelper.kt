@@ -10,10 +10,15 @@ object NotificationHelper {
     const val MATCH_REMINDER_CHANNEL_ID = "match_reminders"
     const val MATCH_UPDATES_CHANNEL_ID = "match_updates"
     const val FCM_DEFAULT_CHANNEL_ID = "fcm_default_channel"
-    const val BETTING_SUCCESS_CHANNEL_ID = "betting_success_channel"
+    const val MATCHDAY_ACCURACY_CHANNEL_ID = "matchday_accuracy_channel"
+    const val BETTING_SUCCESS_CHANNEL_ID = MATCHDAY_ACCURACY_CHANNEL_ID
+    private const val LEGACY_BETTING_SUCCESS_CHANNEL_ID = "betting_success_channel"
     const val DAILY_REMINDER_CHANNEL_ID = "daily_reminders"
 
     fun createNotificationChannels(context: Context) {
+        val manager = NotificationManagerCompat.from(context)
+        // Migrate cleanly from legacy channel ID so upgraded devices never see duplicate channels
+        manager.deleteNotificationChannel(LEGACY_BETTING_SUCCESS_CHANNEL_ID)
         val channels =
             listOf(
                 NotificationChannel(
@@ -50,7 +55,7 @@ object NotificationHelper {
                     .apply {
                         description = context.getString(R.string.betting_success_channel_description)
                         enableLights(true)
-                        lightColor = android.graphics.Color.GREEN
+                        lightColor = 0xFFC8FF00.toInt()
                         enableVibration(true)
                         vibrationPattern = longArrayOf(0, 500, 200, 500)
                     },
@@ -66,6 +71,6 @@ object NotificationHelper {
                     }
             )
 
-        NotificationManagerCompat.from(context).createNotificationChannels(channels)
+        manager.createNotificationChannels(channels)
     }
 }

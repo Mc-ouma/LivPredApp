@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_status_finished">Maç bitti</string>
+    <string name="match_status_after_extra_time">Uzatmalar sonrası</string>
+    <string name="match_status_penalties">Penaltılar sonrası</string>
+    <string name="match_status_half_time">Devre arası</string>
+    <string name="match_status_live">Canlı</string>
+    <string name="match_status_postponed">Ertelendi</string>
+    <string name="match_status_cancelled">İptal edildi</string>
+    <string name="match_status_upcoming">Yaklaşan</string>
+    <string name="more_options">Diğer seçenekler</string>
+    <string name="favorites_empty_hint">Bir maçı buraya kaydetmek için kalbe dokunun.</string>
+    <string name="browse_tips">Maçlara göz at</string>
+    <string name="menu_preferences">Tercihler</string>
+    <string name="menu_support">Yardım ve topluluk</string>
+    <string name="no_lineups_available_yet">Kadrolar henüz mevcut değil. Maçın başlamasına yakın tekrar kontrol edin.</string>
+</resources>

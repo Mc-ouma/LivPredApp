@@ -32,12 +32,12 @@ interface FavoriteDao {
     @Query("SELECT * FROM favorites WHERE mTime = :mTime AND mDate = :mDate")
     suspend fun getDueItem(mTime: String, mDate: String): List<FavoriteItem>
 
+    @Query("SELECT * FROM favorites WHERE mDate >= :fromDate")
+    suspend fun getUpcomingFavorites(fromDate: String): List<FavoriteItem>
+
     @Update suspend fun updateFavoriteItem(favoriteItem: FavoriteItem)
 
     @Update suspend fun updateFavoriteItems(favoriteItems: List<FavoriteItem>)
-
-    @Query("SELECT * FROM favorites WHERE fixtureId = :fixtureId")
-    fun getFavoriteItemByFixtureId(fixtureId: String): FavoriteItem
 
     @Query("SELECT * FROM favorites WHERE fixtureId = :fixtureId")
     suspend fun getFavoriteItemByFixtureIdOrNull(fixtureId: String): FavoriteItem?

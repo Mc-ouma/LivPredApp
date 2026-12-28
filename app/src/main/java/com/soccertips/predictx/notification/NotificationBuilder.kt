@@ -22,33 +22,56 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import timber.log.Timber
+import kotlin.time.Duration.Companion.milliseconds
 
 @Singleton
 class NotificationBuilder @Inject constructor(@ApplicationContext private val context: Context) {
     companion object {
         private const val GROUP_KEY_MATCHES = "com.soccertips.predictx.MATCH_NOTIFICATIONS"
         private const val GROUP_KEY_UPDATES = "com.soccertips.predictx.MATCH_UPDATES"
+        private const val IMAGE_LOAD_TIMEOUT_MS = 2000L // 2 seconds
     }
+
+    // In-memory cache for team logos to avoid repeated network requests
+    private val logoCache = mutableMapOf<String, Bitmap>()
 
     suspend fun buildMatchNotification(item: FavoriteItem): NotificationCompat.Builder {
         return try {
-            val homeTeamLogo = loadTeamLogo(item.hLogoPath)
-            val awayTeamLogo = loadTeamLogo(item.aLogoPath)
+            // Load images with timeout to prevent notification delays
+            val (homeTeamLogo, awayTeamLogo) = withTimeout(IMAGE_LOAD_TIMEOUT_MS.milliseconds) {
+                val home = loadTeamLogo(item.hLogoPath)
+                val away = loadTeamLogo(item.aLogoPath)
+                Pair(home, away)
+            }
 
             val largeIcon = createVersusIcon(homeTeamLogo, awayTeamLogo)
+
+            val pendingIntent = createPendingIntent(item)
+            val wearableExtender = NotificationCompat.WearableExtender()
+                .setBridgeTag("fultra_match_reminder")
+                .setHintContentIntentLaunchesActivity(true)
+                .addAction(
+                    NotificationCompat.Action.Builder(
+                        R.drawable.ic_view_match,
+                        context.getString(R.string.view_details),
+                        pendingIntent
+                    ).build()
+                )
 
             NotificationCompat.Builder(context, NotificationHelper.MATCH_REMINDER_CHANNEL_ID)
                 .setContentTitle(
                     "${item.homeTeam ?: "Unknown"} vs ${item.awayTeam ?: "Unknown"}"
                 )
                 .setContentText(context.getString(R.string.match_starts_in_15_minutes))
-                .setSmallIcon(R.drawable.launcher)
+                .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setLargeIcon(largeIcon ?: homeTeamLogo)
                 .setAutoCancel(true)
                 .setStyle(createBigTextStyle(item))
-                .setContentIntent(createPendingIntent(item))
+                .setContentIntent(pendingIntent)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -57,8 +80,27 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
                 .addAction(
                     R.drawable.ic_view_match,
                     context.getString(R.string.view_details),
-                    createPendingIntent(item)
+                    pendingIntent
                 )
+                .extend(wearableExtender)
+        } catch (e: TimeoutCancellationException) {
+            Timber.w(
+                "Image loading timed out for fixture ${item.fixtureId}, creating fallback notification without images"
+            )
+            // Create a fallback notification without images
+            NotificationCompat.Builder(context, NotificationHelper.MATCH_REMINDER_CHANNEL_ID)
+                .setContentTitle(
+                    "${item.homeTeam ?: "Unknown"} vs ${item.awayTeam ?: "Unknown"}"
+                )
+                .setContentText(context.getString(R.string.match_starts_in_15_minutes))
+                .setSmallIcon(R.drawable.ic_fultra_notification)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_EVENT)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setGroup(GROUP_KEY_MATCHES)
+                .setStyle(createBigTextStyle(item))
+                .setContentIntent(createSafePendingIntent(item))
         } catch (e: Exception) {
             Timber.e(
                 e,
@@ -70,7 +112,7 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
                     "${item.homeTeam ?: "Unknown"} vs ${item.awayTeam ?: "Unknown"}"
                 )
                 .setContentText(context.getString(R.string.match_starts_in_15_minutes))
-                .setSmallIcon(R.drawable.launcher)
+                .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
@@ -111,24 +153,37 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
                     .bigText("$contentText\n${getStatusDescription(matchStatus)}")
                     .setSummaryText(fixture.league.name)
 
+            val updatePendingIntent = createPendingIntent(fixture.fixture.id.toString())
+            val wearableExtender = NotificationCompat.WearableExtender()
+                .setBridgeTag("fultra_live_score")
+                .setHintContentIntentLaunchesActivity(true)
+                .addAction(
+                    NotificationCompat.Action.Builder(
+                        R.drawable.ic_view_match,
+                        context.getString(R.string.view_details),
+                        updatePendingIntent
+                    ).build()
+                )
+
             NotificationCompat.Builder(context, NotificationHelper.MATCH_UPDATES_CHANNEL_ID)
                 .setContentTitle("$homeTeam vs $awayTeam")
                 .setContentText(contentText)
-                .setSmallIcon(R.drawable.launcher)
+                .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setAutoCancel(true)
                 .setStyle(style)
-                .setContentIntent(createPendingIntent(fixture.fixture.id.toString()))
+                .setContentIntent(updatePendingIntent)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setGroup(GROUP_KEY_UPDATES)
+                .extend(wearableExtender)
         } catch (e: Exception) {
             Timber.e(e, "Failed to build match update notification, creating fallback")
             // Create a fallback notification with minimal data
             NotificationCompat.Builder(context, NotificationHelper.MATCH_UPDATES_CHANNEL_ID)
                 .setContentTitle(context.getString(R.string.match_update_title))
                 .setContentText(context.getString(R.string.match_update_fallback))
-                .setSmallIcon(R.drawable.launcher)
+                .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
@@ -156,7 +211,7 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
         return NotificationCompat.Builder(context, channelId)
             .setContentTitle(title)
             .setContentText(context.getString(R.string.matches_count, matchCount))
-            .setSmallIcon(R.drawable.launcher)
+            .setSmallIcon(R.drawable.ic_fultra_notification)
             .setGroup(groupKey)
             .setGroupSummary(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -246,8 +301,19 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
                 )
             val shareIntent = createShareIntent(shareText)
 
+            val wearableExtender = NotificationCompat.WearableExtender()
+                .setBridgeTag("fultra_matchday_report")
+                .setHintContentIntentLaunchesActivity(true)
+                .addAction(
+                    NotificationCompat.Action.Builder(
+                        R.drawable.ic_visibility,
+                        context.getString(R.string.view_details),
+                        viewResultsIntent
+                    ).build()
+                )
+
             NotificationCompat.Builder(context, NotificationHelper.BETTING_SUCCESS_CHANNEL_ID)
-                .setSmallIcon(R.drawable.launcher)
+                .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setContentTitle(title)
                 .setContentText(shortText)
                 .setStyle(bigTextStyle)
@@ -258,15 +324,16 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setColor(context.getColor(R.color.success_green))
-                .addAction(R.drawable.ic_visibility, "View Results", viewResultsIntent)
-                .addAction(R.drawable.ic_share, "Share Success", shareIntent)
-                .setLights(Color.GREEN, 1000, 1000)
+                .addAction(R.drawable.ic_visibility, context.getString(R.string.view_details), viewResultsIntent)
+                .addAction(R.drawable.ic_share, context.getString(R.string.share_success), shareIntent)
+                .setLights(0xFFC8FF00.toInt(), 1000, 1000)
                 .setVibrate(longArrayOf(0, 500, 200, 500))
+                .extend(wearableExtender)
         } catch (e: Exception) {
             Timber.e(e, "Failed to build betting success notification")
             // Create a simple fallback notification
             NotificationCompat.Builder(context, NotificationHelper.BETTING_SUCCESS_CHANNEL_ID)
-                .setSmallIcon(R.drawable.launcher)
+                .setSmallIcon(R.drawable.ic_fultra_notification)
                 .setContentTitle(context.getString(R.string.perfect_betting_day))
                 .setContentText(
                     context.getString(
@@ -284,10 +351,24 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
     private suspend fun loadTeamLogo(logoUrl: String?): Bitmap? =
         withContext(Dispatchers.IO) {
             try {
-                logoUrl?.let {
-                    val imageRequest = ImageRequest.Builder(context).data(it).build()
+                logoUrl?.let { url ->
+                    // Check cache first
+                    logoCache[url]?.let { return@withContext it }
+
+                    // Load from network if not cached with explicit downsampling
+                    val imageRequest = ImageRequest.Builder(context)
+                        .data(url)
+                        .size(144, 144)
+                        .precision(coil.size.Precision.INEXACT)
+                        .allowHardware(false) // Required for notification compatibility
+                        .build()
                     val drawable = context.imageLoader.execute(imageRequest).drawable
-                    drawable?.toBitmap()
+                    val bitmap = drawable?.toBitmap()
+
+                    // Cache the bitmap for future use
+                    bitmap?.let { logoCache[url] = it }
+
+                    bitmap
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load team logo: $logoUrl")
@@ -338,7 +419,7 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
         return try {
             val leagueInfo = item.league?.let { "League: $it" } ?: ""
             val matchTime = "Date: ${item.mDate ?: "TBD"} Time: ${item.mTime ?: "TBD"}"
-            val pickInfo = item.pick?.let { "Your Pick: $it" } ?: ""
+            val pickInfo = item.pick?.let { context.getString(R.string.your_pick_format, com.soccertips.predictx.util.BrandCopySanitizer.sanitizeOutlookValue(it)) } ?: ""
 
             NotificationCompat.BigTextStyle()
                 .setBigContentTitle(
@@ -449,9 +530,10 @@ class NotificationBuilder @Inject constructor(@ApplicationContext private val co
         return try {
             val intent =
                 Intent(context, MainActivity::class.java).apply {
-                    action = "com.soccertips.predictx.ACTION_VIEW_BETTING_SUCCESS"
-                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+                    action = MainActivity.ACTION_VIEW_MATCHDAY_REPORT
+                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
                     putExtra("fromNotification", true)
+                    putExtra("notificationType", "matchday_report")
                     putExtra("betting_date", date)
                     putExtra("category_url", categoryUrl)
                     putExtra("show_results", true)

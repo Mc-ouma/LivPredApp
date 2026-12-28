@@ -35,12 +35,15 @@ import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import com.soccertips.predictx.data.model.Category
 import com.soccertips.predictx.navigation.Routes
+import com.soccertips.predictx.ui.about.AboutScreen
 import com.soccertips.predictx.ui.UiState
 import com.soccertips.predictx.ui.categories.CategoriesScreen
 import com.soccertips.predictx.ui.favorites.FavoritesScreen
 import com.soccertips.predictx.ui.fixturedetails.FixtureDetailsScreen
 import com.soccertips.predictx.ui.items.ItemsListScreen
+import com.soccertips.predictx.ui.subscription.SubscriptionScreen
 import com.soccertips.predictx.ui.team.TeamScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.soccertips.predictx.viewmodel.CategoriesViewModel
 import com.soccertips.predictx.viewmodel.SharedViewModel
 import java.net.URLDecoder
@@ -48,13 +51,14 @@ import java.net.URLDecoder
 @RequiresApi(Build.VERSION_CODES.S)
 @Composable
 fun AppNavigation(
-        fixtureId: String? = null,
-        forceNavigate: Boolean = false,
+    fixtureId: String? = null,
+    forceNavigate: Boolean = false,
+    pendingReportNav: MainActivity.PendingReportNavigation? = null,
+    onReportNavConsumed: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val categoriesViewModel: CategoriesViewModel = hiltViewModel()
-    val uiState by categoriesViewModel.uiState.collectAsState()
-    val adStrategy by categoriesViewModel.adStrategy.collectAsState() // Get ad strategy
+    val uiState by categoriesViewModel.uiState.collectAsStateWithLifecycle()
     val sharedViewModel: SharedViewModel = hiltViewModel()
     val context = LocalContext.current
 
@@ -70,134 +74,140 @@ fun AppNavigation(
     }
     val pendingFromBettingSuccess = remember {
         mutableStateOf(
-                activity.sharedPrefs.getBoolean("pending_navigation_from_betting_success", false)
+            activity.sharedPrefs.getBoolean("pending_navigation_from_betting_success", false)
         )
     }
 
     // If there's a pending navigation, use it; otherwise use the provided fixture ID
     val targetFixtureId = remember { mutableStateOf(pendingFixtureId.value ?: fixtureId) }
 
-    // UI error handling
+    // UI error handling — Swiss flat dialog without promotional redirects
     if (uiState is UiState.Error) {
         val errorMessage = (uiState as UiState.Error).message
         AlertDialog(
-                onDismissRequest = { categoriesViewModel.retryLoadCategories() },
-                title = { Text(stringResource(R.string.information)) },
-                text = { Text(errorMessage) },
-                confirmButton = {
-                    Button(
-                            onClick = {
-                                // Open Telegram channel
-                                val telegramUrl =
-                                        "https://t.me/+SlbFLBrgmVJiMQiG" // Replace with your actual
-                                // channel
-                                val intent = Intent(Intent.ACTION_VIEW, telegramUrl.toUri())
-                                try {
-                                    context.startActivity(intent)
-                                } catch (e: Exception) {
-                                    Toast.makeText(
-                                                    context,
-                                                    "Could not open link",
-                                                    Toast.LENGTH_SHORT
-                                            )
-                                            .show()
-                                }
-                            }
-                    ) { Text(stringResource(R.string.join_our_telegram_channel)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { categoriesViewModel.retryLoadCategories() }) {
-                        Text(stringResource(R.string.retry))
-                    }
+            onDismissRequest = { categoriesViewModel.retryLoadCategories() },
+            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
+            shape = androidx.compose.material3.MaterialTheme.shapes.small,
+            title = {
+                Text(
+                    stringResource(R.string.information).uppercase(),
+                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium
+                )
+            },
+            text = {
+                Text(
+                    errorMessage,
+                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { categoriesViewModel.retryLoadCategories() },
+                    shape = androidx.compose.material3.MaterialTheme.shapes.small
+                ) {
+                    Text(stringResource(R.string.retry).uppercase())
                 }
+            }
         )
     }
 
     NavHost(
-            navController = navController,
-            enterTransition = {
-                fadeIn(animationSpec = tween(300, easing = LinearEasing)) +
-                        slideIntoContainer(
-                                animationSpec = tween(300, easing = EaseIn),
-                                towards = AnimatedContentTransitionScope.SlideDirection.Start
-                        )
-            },
-            exitTransition = {
-                fadeOut(animationSpec = tween(300, easing = LinearEasing)) +
-                        slideOutOfContainer(
-                                animationSpec = tween(300, easing = EaseOut),
-                                towards = AnimatedContentTransitionScope.SlideDirection.End
-                        )
-            },
-            startDestination = Routes.Splash.route
+        navController = navController,
+        enterTransition = {
+            fadeIn(animationSpec = tween(300, easing = LinearEasing)) +
+                    slideIntoContainer(
+                        animationSpec = tween(300, easing = EaseIn),
+                        towards = AnimatedContentTransitionScope.SlideDirection.Start
+                    )
+        },
+        exitTransition = {
+            fadeOut(animationSpec = tween(300, easing = LinearEasing)) +
+                    slideOutOfContainer(
+                        animationSpec = tween(300, easing = EaseOut),
+                        towards = AnimatedContentTransitionScope.SlideDirection.End
+                    )
+        },
+        startDestination = Routes.Splash.route
     ) {
         // Splash Screen
         composable(Routes.Splash.route) {
             SplashScreen(
-                    navController = navController,
-                    initialFixtureId = fixtureId,
-                    onSplashCompleted = { sharedViewModel.markSplashCompleted() },
+                navController = navController,
+                initialFixtureId = fixtureId,
+                onSplashCompleted = { sharedViewModel.markSplashCompleted() },
             )
         }
 
         composable(Routes.Home.route) { HomeScreen(navController = navController) }
         composable(Routes.Categories.route) { CategoriesScreen(navController = navController) }
-        composable(Routes.Favorites.route) { FavoritesScreen(navController = navController) }
+        composable(Routes.Favorites.route) {
+            FavoritesScreen(navController = navController, onBrowseTips = {
+                navController.navigate(Routes.Home.route) {
+                    popUpTo(Routes.Home.route) { inclusive = true }
+                    launchSingleTop = true
+                }
+            })
+        }
 
         composable(
-                Routes.ItemsList.route,
-                arguments =
-                        listOf(navArgument("categoryId") { type = NavType.Companion.StringType }),
+            Routes.ItemsList.route,
+            arguments =
+                listOf(navArgument("categoryId") { type = NavType.StringType }),
         ) { backStackEntry ->
             val categoryId = backStackEntry.arguments?.getString("categoryId") ?: ""
             val decodeUrl = URLDecoder.decode(categoryId, "UTF-8")
             if (uiState is UiState.Success) {
                 val categories = (uiState as UiState.Success<List<Category>>).data
                 ItemsListScreen(
-                        navController = navController,
-                        categoryId = decodeUrl,
-                        categories = categories,
-                        adStrategy = adStrategy, // Pass ad strategy
+                    navController = navController,
+                    categoryId = decodeUrl,
+                    categories = categories,
                 )
             }
         }
         composable(
-                Routes.FixtureDetails.route,
-                arguments =
-                        listOf(navArgument("fixtureId") { type = NavType.Companion.StringType }),
-                deepLinks =
-                        listOf(
-                                navDeepLink {
-                                    uriPattern = "app://com.soccertips.predictx/fixture/{fixtureId}"
-                                    action = Intent.ACTION_VIEW
-                                }
-                        ),
+            Routes.FixtureDetails.route,
+            arguments =
+                listOf(navArgument("fixtureId") { type = NavType.Companion.StringType }),
+            deepLinks =
+                listOf(
+                    navDeepLink {
+                        uriPattern = "app://com.soccertips.predictx/fixture/{fixtureId}"
+                        action = Intent.ACTION_VIEW
+                    }
+                ),
         ) { backStackEntry ->
             val fixtureIdArgument = backStackEntry.arguments?.getString("fixtureId") ?: ""
 
             FixtureDetailsScreen(
-                    navController = navController,
-                    fixtureId = fixtureIdArgument,
+                navController = navController,
+                fixtureId = fixtureIdArgument,
             )
         }
+        composable(Routes.Subscription.route) {
+            SubscriptionScreen(navController = navController)
+        }
+        composable(Routes.About.route) {
+            AboutScreen(navController = navController)
+        }
         composable(
-                Routes.TeamDetails.route,
-                arguments =
-                        listOf(
-                                navArgument("teamId") { type = NavType.Companion.StringType },
-                                navArgument("leagueId") { type = NavType.Companion.StringType },
-                                navArgument("season") { type = NavType.Companion.StringType }
-                        ),
+            Routes.TeamDetails.route,
+            arguments =
+                listOf(
+                    navArgument("teamId") { type = NavType.Companion.StringType },
+                    navArgument("leagueId") { type = NavType.Companion.StringType },
+                    navArgument("season") { type = NavType.Companion.StringType }
+                ),
         ) { backStackEntry ->
             val teamId = backStackEntry.arguments?.getString("teamId") ?: ""
             val leagueId = backStackEntry.arguments?.getString("leagueId") ?: ""
             val season = backStackEntry.arguments?.getString("season") ?: ""
 
             TeamScreen(
-                    navController = navController,
-                    teamId = teamId,
-                    leagueId = leagueId,
-                    season = season,
+                navController = navController,
+                teamId = teamId,
+                leagueId = leagueId,
+                season = season,
             )
         }
     }
@@ -205,8 +215,8 @@ fun AppNavigation(
     // navigation
     val shouldForceNavigate = remember {
         mutableStateOf(
-                forceNavigate ||
-                        activity.sharedPrefs.getBoolean("force_navigate_from_foreground", false)
+            forceNavigate ||
+                    activity.sharedPrefs.getBoolean("force_navigate_from_foreground", false)
         )
     }
 
@@ -222,7 +232,7 @@ fun AppNavigation(
 
             // Make sure we're not already on this screen
             if (navController.currentDestination?.route !=
-                            Routes.FixtureDetails.createRoute(idToNavigate)
+                Routes.FixtureDetails.createRoute(idToNavigate)
             ) {
                 // First navigate to Home to set it as the back destination
                 navController.navigate(Routes.Home.route) {
@@ -251,8 +261,8 @@ fun AppNavigation(
             val idToNavigate = targetFixtureId.value
 
             if (!idToNavigate.isNullOrEmpty() &&
-                            navController.currentDestination?.route !=
-                                    Routes.FixtureDetails.createRoute(idToNavigate)
+                navController.currentDestination?.route !=
+                Routes.FixtureDetails.createRoute(idToNavigate)
             ) {
                 // First navigate to Home to set it as the back destination
                 navController.navigate(Routes.Home.route) {
@@ -275,36 +285,32 @@ fun AppNavigation(
         }
     }
 
-    // Handle category navigation from betting success notification
-    LaunchedEffect(pendingFromBettingSuccess.value) {
-        if (pendingFromBettingSuccess.value && !pendingCategoryUrl.value.isNullOrEmpty()) {
-            val categoryUrlToNavigate = pendingCategoryUrl.value!!
+    // Handle matchday accuracy report navigation AFTER splash completes (supports both cold start & warm tap)
+    LaunchedEffect(sharedViewModel.isSplashCompleted, pendingReportNav, pendingFromBettingSuccess.value) {
+        if (!sharedViewModel.isSplashCompleted) return@LaunchedEffect
 
-            // Encode the URL for navigation
+        val categoryUrlToNavigate = pendingReportNav?.categoryUrl?.takeIf { it.isNotBlank() }
+            ?: if (pendingFromBettingSuccess.value) pendingCategoryUrl.value else null
+
+        if (!categoryUrlToNavigate.isNullOrEmpty()) {
             val encodedUrl = java.net.URLEncoder.encode(categoryUrlToNavigate, "UTF-8")
             val targetRoute = Routes.ItemsList.createRoute(encodedUrl)
 
-            // Make sure we're not already on this screen
             if (navController.currentDestination?.route != targetRoute) {
-                // First navigate to Home to set it as the back destination
                 navController.navigate(Routes.Home.route) {
-                    // Clear the back stack
                     popUpTo(navController.graph.id) { inclusive = true }
                     launchSingleTop = true
                 }
-
-                // Then navigate to ItemsList for the specific category
                 navController.navigate(targetRoute) { launchSingleTop = true }
-
-                // Clear any pending category navigation
-                activity.sharedPrefs.edit {
-                    remove("pending_navigation_category_url")
-                    remove("pending_navigation_date")
-                    remove("pending_navigation_from_betting_success")
-                }
-                pendingCategoryUrl.value = null
-                pendingFromBettingSuccess.value = false
             }
+
+            activity.sharedPrefs.edit {
+                remove("pending_navigation_category_url")
+                remove("pending_navigation_from_betting_success")
+            }
+            pendingCategoryUrl.value = null
+            pendingFromBettingSuccess.value = false
+            onReportNavConsumed()
         }
     }
 }

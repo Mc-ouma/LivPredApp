@@ -44,8 +44,19 @@ class DelayedNotificationWorker @AssistedInject constructor(
         )
 
         return try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                androidx.core.content.ContextCompat.checkSelfPermission(
+                    context,
+                    android.Manifest.permission.POST_NOTIFICATIONS
+                ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                Timber.w("POST_NOTIFICATIONS not granted for fixture $fixtureId in DelayedNotificationWorker")
+                return Result.success()
+            }
+
+            com.soccertips.predictx.notification.NotificationHelper.createNotificationChannels(context)
+
             val notificationManager = NotificationManagerCompat.from(context)
-            // Assuming buildMatchNotification is suitable for this worker's purpose
             val notification = notificationBuilder.buildMatchNotification(favoriteItem).build()
             notificationManager.notify(favoriteItem.fixtureId.hashCode(), notification)
             Result.success()

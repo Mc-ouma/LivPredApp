@@ -1,9 +1,10 @@
 package com.soccertips.predictx.ui.categories
 
 import android.content.Intent
-import android.widget.Toast
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,28 +20,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ConfirmationNumber
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,40 +46,34 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.soccertips.predictx.R
-import com.soccertips.predictx.admob.InterstitialAdManager
-import com.soccertips.predictx.admob.RewardedAdManager
+import com.soccertips.predictx.admob.AdManagerEntryPoint
+import com.soccertips.predictx.admob.findActivity
 import com.soccertips.predictx.data.model.Announcement
 import com.soccertips.predictx.data.model.Category
 import com.soccertips.predictx.navigation.Routes
-import com.soccertips.predictx.repository.RemoteConfigRepository
 import com.soccertips.predictx.ui.UiState
 import com.soccertips.predictx.ui.components.AnnouncementCard
 import com.soccertips.predictx.ui.components.LoadingIndicator
 import com.soccertips.predictx.ui.fixturedetails.EmptyScreen
 import com.soccertips.predictx.ui.fixturedetails.ErrorScreen
+import com.soccertips.predictx.ui.theme.FultraMonoLabel
+import com.soccertips.predictx.ui.theme.ObsidianHairline
+import com.soccertips.predictx.ui.theme.ObsidianSurface
+import com.soccertips.predictx.ui.theme.ObsidianVoid
+import com.soccertips.predictx.ui.theme.OnVoltLime
+import com.soccertips.predictx.ui.theme.SwissMuted
+import com.soccertips.predictx.ui.theme.SwissSubtle
+import com.soccertips.predictx.ui.theme.SwissWhite
+import com.soccertips.predictx.ui.theme.VoltLime
+import com.soccertips.predictx.ui.theme.VoltLimeBorder
+import com.soccertips.predictx.ui.theme.VoltLimeSurface
 import com.soccertips.predictx.viewmodel.CategoriesViewModel
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.android.components.ActivityComponent
-import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import timber.log.Timber
 
-@EntryPoint
-@InstallIn(ActivityComponent::class)
-interface CategoriesRewardedAdManagerEntryPoint {
-    fun rewardedAdManager(): RewardedAdManager
-}
-
-@EntryPoint
-@InstallIn(SingletonComponent::class)
-interface CategoriesInterstitialAdManagerEntryPoint {
-    fun interstitialAdManager(): InterstitialAdManager
-}
-
-// CategoriesScreen.kt
 @Composable
 fun CategoriesScreen(
     navController: NavController,
@@ -91,65 +81,39 @@ fun CategoriesScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val announcements by viewModel.announcements.collectAsStateWithLifecycle()
-    val adStrategy by viewModel.adStrategy.collectAsStateWithLifecycle()
-    val passBalance by viewModel.passBalance.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val activity = LocalActivity.current
 
-    // Get rewarded ad manager using EntryPoint
-    val rewardedAdManager = remember {
-        activity?.let {
-            val entryPoint =
-                EntryPointAccessors.fromActivity(
-                    it,
-                    CategoriesRewardedAdManagerEntryPoint::class.java
-                )
-            entryPoint.rewardedAdManager()
-        }
-    }
-
-    // Get interstitial ad manager using EntryPoint (for A/B test interstitial variant)
     val interstitialAdManager = remember {
         EntryPointAccessors.fromApplication(
             context.applicationContext,
-            CategoriesInterstitialAdManagerEntryPoint::class.java
+            AdManagerEntryPoint::class.java
         ).interstitialAdManager()
     }
 
-    // Preload the appropriate ad based on strategy
-    LaunchedEffect(adStrategy, rewardedAdManager, interstitialAdManager) {
-        when (adStrategy) {
-            RemoteConfigRepository.AD_STRATEGY_REWARDED -> {
-                rewardedAdManager?.let { adManager ->
-                    val isAdReady = adManager.isAdReady.value
-                    if (!isAdReady) {
-                        Timber.tag("CategoriesScreen").d("Preloading rewarded ad for A/B test...")
-                        adManager.loadRewardedAd()
-                    }
-                }
-            }
+    val app = context.applicationContext as? com.soccertips.predictx.App
+    val isMobileAdsInitialized = app?.isMobileAdsInitialized?.collectAsStateWithLifecycle()?.value == true
 
-            RemoteConfigRepository.AD_STRATEGY_INTERSTITIAL -> {
-                // Preload interstitial ad for back navigation in ItemsListScreen
-                val isAdReady = interstitialAdManager.isAdReady.value
-                if (!isAdReady) {
-                    Timber.tag("CategoriesScreen")
-                        .d("Preloading interstitial ad for A/B test (will show on back navigation)...")
-                    activity?.let { interstitialAdManager.setActivityContext(it) }
-                    interstitialAdManager.loadAdIfNeeded()
-                }
+    LaunchedEffect(interstitialAdManager, isMobileAdsInitialized) {
+        if (!isMobileAdsInitialized) return@LaunchedEffect
+        activity?.let { act ->
+            interstitialAdManager.setActivityContext(act)
+
+            val isAdReady = interstitialAdManager.isAdReady.value
+            val isLoading = interstitialAdManager.isCurrentlyLoading()
+
+            if (!isAdReady && !isLoading) {
+                Timber.tag("CategoriesScreen").d("Preloading interstitial ad for later use...")
+                interstitialAdManager.loadAdIfNeeded()
             }
         }
     }
 
-    // Track dismissed announcements
     var dismissedAnnouncementIds by remember { mutableStateOf(setOf<String>()) }
     val visibleAnnouncements = announcements.filter { it.id !in dismissedAnnouncementIds }
 
     when (uiState) {
-        is UiState.Loading -> {
-            LoadingIndicator()
-        }
+        is UiState.Loading -> com.soccertips.predictx.ui.components.CategoriesSkeletonGrid()
 
         is UiState.Error -> {
             ErrorScreen(
@@ -165,19 +129,26 @@ fun CategoriesScreen(
                 navController = navController,
                 categories = categories,
                 announcements = visibleAnnouncements,
-                adStrategy = adStrategy,
-                passBalance = passBalance,
-                rewardedAdManager = rewardedAdManager,
-                viewModel = viewModel,
                 onDismissAnnouncement = { announcementId ->
-                    dismissedAnnouncementIds + announcementId
+                    dismissedAnnouncementIds = dismissedAnnouncementIds + announcementId
                 },
                 onAnnouncementActionClick = { url ->
                     try {
                         val intent = Intent(Intent.ACTION_VIEW, url.toUri())
-                        context.startActivity(intent)
-                    } catch (e: Exception) {
-                        // Handle error silently
+                        context.startActivity(Intent.createChooser(intent, null))
+                    } catch (_: Exception) {
+                    }
+                },
+                onCategoryClick = { category ->
+                    val encodedUrl = java.net.URLEncoder.encode(category.url, "UTF-8")
+                    val targetRoute = Routes.ItemsList.createRoute(encodedUrl)
+                    val act = activity ?: context.findActivity()
+                    if (act != null) {
+                        interstitialAdManager.showInterstitialAdWithCallback(act) {
+                            navController.navigate(targetRoute)
+                        }
+                    } else {
+                        navController.navigate(targetRoute)
                     }
                 }
             )
@@ -186,8 +157,7 @@ fun CategoriesScreen(
         UiState.Empty ->
             EmptyScreen(
                 paddingValues = PaddingValues(0.dp),
-                message =
-                    "No categories available. Join our Telegram channel for updates and support.",
+                message = stringResource(R.string.no_categories_available),
             )
 
         else -> Unit
@@ -200,327 +170,99 @@ fun CategoriesContent(
     navController: NavController,
     categories: List<Category>,
     announcements: List<Announcement> = emptyList(),
-    adStrategy: String = RemoteConfigRepository.AD_STRATEGY_REWARDED,
-    passBalance: Int = 0,
-    rewardedAdManager: RewardedAdManager?,
-    viewModel: CategoriesViewModel,
     onDismissAnnouncement: (String) -> Unit = {},
-    onAnnouncementActionClick: (String) -> Unit = {}
+    onAnnouncementActionClick: (String) -> Unit = {},
+    onCategoryClick: (Category) -> Unit = { category ->
+        val encodedUrl = java.net.URLEncoder.encode(category.url, "UTF-8")
+        navController.navigate(Routes.ItemsList.createRoute(encodedUrl))
+    }
 ) {
     val context = LocalContext.current
-    val activity = LocalActivity.current
-    val scope = rememberCoroutineScope()
-
-    // State for dialogs
-    var showUnlockDialog by remember { mutableStateOf(false) }
-    var showEarnPassDialog by remember { mutableStateOf(false) }
-    var showMaxPassesDialog by remember { mutableStateOf(false) }
-    var pendingCategory by remember { mutableStateOf<Category?>(null) }
-    var isLoadingAd by remember { mutableStateOf(false) }
-    var showAdNotAvailableDialog by remember { mutableStateOf(false) }
-
-    // Function to check if category is unlocked
-    fun isCategoryUnlocked(categoryUrl: String): Boolean {
-        return viewModel.isCategoryUnlocked(categoryUrl)
+    val isSubscribed = remember {
+        context.getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
+            .getBoolean("is_subscribed", false)
     }
 
-    // Function to handle earning passes (from the earn button)
-    val handleEarnPass: () -> Unit = {
-        val isAdReady = rewardedAdManager?.isAdReady?.value ?: false
-
-        if (!isAdReady) {
-            // Ad not ready, try to load it
-            isLoadingAd = true
-            Timber.tag("CategoriesScreen").d("Earn button clicked - Ad not ready, loading...")
-            rewardedAdManager?.loadRewardedAd()
-
-            // Show "ad not available" message after timeout
-            scope.launch {
-                delay(3000)
-                if (isLoadingAd) {
-                    isLoadingAd = false
-                    showAdNotAvailableDialog = true
-                }
-            }
-        } else {
-            // Ad is ready, show it
-            activity?.let { act ->
-                rewardedAdManager?.showRewardedAd(
-                    activity = act,
-                    onRewardEarned = { rewardItem ->
-                        isLoadingAd = false
-                        Timber.tag("CategoriesScreen")
-                            .d(
-                                "Reward earned from earn button: ${rewardItem.amount} ${rewardItem.type}"
-                            )
-                        // Add pass to balance
-                        if (viewModel.addPass()) {
-                            Toast.makeText(
-                                context,
-                                context.getString(
-                                    R.string.pass_earned_message,
-                                    passBalance,
-                                    viewModel.getMaxPasses()
-                                ),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                            if (pendingCategory != null) {
-                                showUnlockDialog = true
-                            }
-                        }
-                    },
-                    onFailure = {
-                        isLoadingAd = false
-                        Timber.tag("CategoriesScreen")
-                            .e("Failed to show rewarded ad from earn button")
-                        showAdNotAvailableDialog = true
-                    }
-                )
-            }
-        }
+    val distinctAnnouncements = remember(announcements) {
+        announcements.filter { it.id.isNotBlank() }.distinctBy { it.id.trim() }
+    }
+    val distinctCategories = remember(categories) {
+        categories.filter { it.url.isNotBlank() }.distinctBy { it.uniqueKey }
+    }
+    val todayLabel = remember {
+        LocalDate.now()
+            .format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.getDefault()))
+            .uppercase(Locale.getDefault())
     }
 
-    // Dialog for using a pass to unlock
-    if (showUnlockDialog && pendingCategory != null) {
-        AlertDialog(
-            onDismissRequest = {
-                showUnlockDialog = false
-                pendingCategory = null
-            },
-            title = { Text(stringResource(R.string.unlock_category_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.unlock_category_message,
-                        pendingCategory!!.name,
-                        passBalance,
-                        viewModel.getMaxPasses()
-                    )
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val category = pendingCategory
-                        if (category != null && viewModel.usePass(category.url)) {
-                            // Pass used successfully, navigate to category
-                            val encodedUrl =
-                                java.net.URLEncoder.encode(category.url, "UTF-8")
-                            navController.navigate(Routes.ItemsList.createRoute(encodedUrl))
-                            Timber.tag("CategoriesScreen")
-                                .d("Pass used for ${category.name}")
-                        }
-                        showUnlockDialog = false
-                        pendingCategory = null
-                    }
-                ) { Text(stringResource(R.string.use_pass)) }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showUnlockDialog = false
-                        pendingCategory = null
-                    }
-                ) { Text(stringResource(R.string.cancel)) }
-            }
-        )
-    }
+    val layout = com.soccertips.predictx.ui.theme.LocalFultraLayout.current
 
-    // Dialog for earning a pass (no passes available)
-    if (showEarnPassDialog && pendingCategory != null) {
-        AlertDialog(
-            onDismissRequest = {
-                showEarnPassDialog = false
-                pendingCategory = null
-                isLoadingAd = false
-            },
-            title = { Text(stringResource(R.string.no_passes_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.no_passes_message,
-                        passBalance,
-                        viewModel.getMaxPasses()
-                    )
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val isAdReady = rewardedAdManager?.isAdReady?.value ?: false
-
-                        if (!isAdReady) {
-                            // Ad not ready, show loading state and load ad
-                            isLoadingAd = true
-                            Timber.tag("CategoriesScreen").d("Ad not ready, loading...")
-                            rewardedAdManager?.loadRewardedAd()
-
-                            showEarnPassDialog = false
-
-                            // Show "ad not available" message after timeout
-                            scope.launch {
-                                delay(3000)
-                                if (isLoadingAd) {
-                                    isLoadingAd = false
-                                    showAdNotAvailableDialog = true
-                                }
-                            }
-                        } else {
-                            // Ad is ready, show it
-                            showEarnPassDialog = false
-                            activity?.let { act ->
-                                rewardedAdManager?.showRewardedAd(
-                                    activity = act,
-                                    onRewardEarned = { rewardItem ->
-                                        isLoadingAd = false
-                                        Timber.tag("CategoriesScreen")
-                                            .d(
-                                                "Reward earned: ${rewardItem.amount} ${rewardItem.type}"
-                                            )
-                                        // Add pass to balance
-                                        if (viewModel.addPass()) {
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(
-                                                    R.string.pass_earned_message,
-                                                    passBalance,
-                                                    viewModel.getMaxPasses()
-                                                ),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                            if (pendingCategory != null) {
-                                                showUnlockDialog = true
-                                            }
-                                        }
-                                    },
-                                    onFailure = {
-                                        isLoadingAd = false
-                                        Timber.tag("CategoriesScreen")
-                                            .e("Failed to show rewarded ad")
-                                        showAdNotAvailableDialog = true
-                                        pendingCategory = null
-                                    }
-                                )
-                            }
-                        }
-                    },
-                    enabled = !isLoadingAd
-                ) {
-                    if (isLoadingAd) {
-                        Text(stringResource(R.string.loading))
-                    } else {
-                        Text(stringResource(R.string.watch_ad_to_earn))
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showEarnPassDialog = false
-                        pendingCategory = null
-                        isLoadingAd = false
-                    }
-                ) { Text(stringResource(R.string.cancel)) }
-            }
-        )
-    }
-
-    // Dialog for maximum passes reached
-    if (showMaxPassesDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                showMaxPassesDialog = false
-                pendingCategory = null
-            },
-            title = { Text(stringResource(R.string.max_passes_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.max_passes_message,
-                        passBalance,
-                        viewModel.getMaxPasses()
-                    )
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showMaxPassesDialog = false
-                        // Show unlock dialog to encourage using passes
-                        if (pendingCategory != null) {
-                            showUnlockDialog = true
-                        } else {
-                            pendingCategory = null
-                        }
-                    }
-                ) { Text(stringResource(R.string.ok)) }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showMaxPassesDialog = false
-                        pendingCategory = null
-                    }
-                ) { Text(stringResource(R.string.cancel)) }
-            }
-        )
-    }
-
-    // Dialog for ad not available
-    if (showAdNotAvailableDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                showAdNotAvailableDialog = false
-                pendingCategory = null
-            },
-            title = { Text(stringResource(R.string.ad_not_available)) },
-            text = { Text(stringResource(R.string.ad_not_available_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showAdNotAvailableDialog = false
-                        pendingCategory = null
-                    }
-                ) { Text(stringResource(R.string.ok)) }
-            }
-        )
-    }
-
-    // Use a single LazyVerticalGrid to avoid nested scrollables and fixed heights
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 150.dp),
-        contentPadding = PaddingValues(16.dp),
-        modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        columns = GridCells.Fixed(layout.categoryGridColumns),
+        contentPadding = PaddingValues(horizontal = layout.horizontalPadding, vertical = 16.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .background(ObsidianVoid),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Pass Counter (only show for rewarded ad strategy with locked categories)
-        if (adStrategy == RemoteConfigRepository.AD_STRATEGY_REWARDED &&
-            categories.any { it.requiresRewardAd }
+        // Swiss editorial masthead / metadata row
+        item(
+            key = "swiss_index_header",
+            span = { GridItemSpan(maxLineSpan) }
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    PassCounter(
-                        passBalance = passBalance,
-                        maxPasses = viewModel.getMaxPasses(),
-                        onEarnClick = if (!isLoadingAd) handleEarnPass else null
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    PassIndicators(passBalance = passBalance, maxPasses = viewModel.getMaxPasses())
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .background(VoltLime)
+                        )
+                        Text(
+                            text = stringResource(R.string.index_header_label),
+                            style = FultraMonoLabel,
+                            color = SwissWhite
+                        )
+                        Text(
+                            text = "[${distinctCategories.size.toString().padStart(2, '0')}]",
+                            style = FultraMonoLabel,
+                            color = VoltLime
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .background(ObsidianSurface)
+                            .border(1.dp, ObsidianHairline)
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = todayLabel,
+                            style = FultraMonoLabel,
+                            color = SwissMuted
+                        )
+                    }
                 }
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
             }
         }
 
-        // Announcements span full width (all columns)
+        // Announcements span full width
         items(
-            count = announcements.size,
-            key = { index -> announcements[index].id },
+            count = distinctAnnouncements.size,
+            key = { index -> "announcement_${distinctAnnouncements[index].id.trim()}" },
             span = { GridItemSpan(maxLineSpan) }
         ) { index ->
-            val announcement = announcements[index]
+            val announcement = distinctAnnouncements[index]
             AnnouncementCard(
                 announcement = announcement,
                 onDismiss = { onDismissAnnouncement(announcement.id) },
@@ -528,155 +270,138 @@ fun CategoriesContent(
             )
         }
 
-        // Category items
-        items(
-            count = categories.size,
-            key = { index -> categories[index].url },
-        ) { index ->
-            val category = categories[index]
-            val isUnlocked = !category.requiresRewardAd || isCategoryUnlocked(category.url)
+        // Primary lead slate spans full width as editorial hero card
+        if (distinctCategories.isNotEmpty()) {
+            val leadCategory = distinctCategories.first()
+            item(
+                key = "hero_${leadCategory.uniqueKey}",
+                span = { GridItemSpan(maxLineSpan) }
+            ) {
+                FeaturedCategoryHeroCard(
+                    category = leadCategory,
+                    onClick = { onCategoryClick(leadCategory) }
+                )
+            }
+        }
 
+        // Remaining indices in Swiss 2-column flat obsidian grid
+        val gridCategories = if (distinctCategories.size > 1) distinctCategories.drop(1) else emptyList()
+        items(
+            count = gridCategories.size,
+            key = { index -> "category_${gridCategories[index].uniqueKey}" },
+        ) { index ->
+            val category = gridCategories[index]
             CategoryCard(
                 category = category,
-                isUnlocked = isUnlocked,
-                onClick = {
-                    when (adStrategy) {
-                        RemoteConfigRepository.AD_STRATEGY_REWARDED -> {
-                            // Rewarded ad strategy: use pass system for locked categories
-                            if (category.requiresRewardAd && !isCategoryUnlocked(category.url)
-                            ) {
-                                // Category is locked
-                                pendingCategory = category
-                                if (viewModel.hasPass()) {
-                                    // Has pass, show unlock dialog
-                                    showUnlockDialog = true
-                                } else if (viewModel.canEarnMorePasses()) {
-                                    // No pass but can earn more, show earn pass dialog
-                                    showEarnPassDialog = true
-                                } else {
-                                    // At maximum passes, show max passes dialog
-                                    showMaxPassesDialog = true
-                                }
-                            } else {
-                                // Navigate directly if unlocked
-                                val encodedUrl =
-                                    java.net.URLEncoder.encode(category.url, "UTF-8")
-                                navController.navigate(Routes.ItemsList.createRoute(encodedUrl))
-                            }
-                        }
-
-                        RemoteConfigRepository.AD_STRATEGY_INTERSTITIAL -> {
-                            // Interstitial strategy: navigate immediately
-                            // Interstitial ad will show on back press in ItemsListScreen
-                            val encodedUrl = java.net.URLEncoder.encode(category.url, "UTF-8")
-                            navController.navigate(Routes.ItemsList.createRoute(encodedUrl))
-                        }
-
-                        else -> {
-                            // Fallback to direct navigation
-                            val encodedUrl = java.net.URLEncoder.encode(category.url, "UTF-8")
-                            navController.navigate(Routes.ItemsList.createRoute(encodedUrl))
-                        }
-                    }
-                },
+                indexNumber = index + 2,
+                isFeatured = false,
+                onClick = { onCategoryClick(category) },
             )
         }
-    }
-}
 
-/** Displays the unlock pass counter with an icon and optional earn button */
-@Composable
-fun PassCounter(
-    passBalance: Int,
-    maxPasses: Int,
-    onEarnClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Pass counter badge
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            tonalElevation = 2.dp
+        // Pro ad-free editorial banner for non-subscribers
+        if (!isSubscribed) {
+            item(
+                key = "upgrade_banner",
+                span = { GridItemSpan(maxLineSpan) }
+            ) {
+                UpgradeBannerCard(
+                    onClick = { navController.navigate(Routes.Subscription.route) }
+                )
+            }
+        }
+
+        // Informational analytics disclaimer footer
+        item(
+            key = "analytics_disclaimer",
+            span = { GridItemSpan(maxLineSpan) }
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ConfirmationNumber,
-                    contentDescription = stringResource(R.string.unlock_passes),
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Spacer(modifier = Modifier.width(6.dp))
+            Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp)) {
+                HorizontalDivider(thickness = 1.dp, color = ObsidianHairline)
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "$passBalance/$maxPasses",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    text = stringResource(R.string.analytics_disclaimer),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SwissSubtle
                 )
-            }
-        }
-
-        // Earn more button (only show if not at max and callback provided)
-        if (passBalance < maxPasses && onEarnClick != null) {
-            Surface(
-                onClick = onEarnClick,
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                tonalElevation = 2.dp
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.earn_more_passes),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                }
             }
         }
     }
 }
 
-/** Displays individual pass indicators (visual dots) */
 @Composable
-fun PassIndicators(passBalance: Int, maxPasses: Int, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
+private fun UpgradeBannerCard(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp),
+        color = ObsidianSurface,
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, VoltLimeBorder)
     ) {
-        repeat(maxPasses) { index ->
-            Box(
-                modifier =
-                    Modifier.size(8.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (index < passBalance) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.surfaceVariant
-                            }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .background(VoltLimeSurface)
+                            .border(1.dp, VoltLimeBorder)
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "FULTRA PRO",
+                            style = FultraMonoLabel,
+                            color = VoltLime
                         )
-            )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.upgrade_banner_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = SwissWhite
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.upgrade_banner_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SwissMuted
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Button(
+                onClick = onClick,
+                shape = MaterialTheme.shapes.small,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = VoltLime,
+                    contentColor = OnVoltLime
+                ),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.upgrade_button).uppercase(),
+                    style = FultraMonoLabel,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
     }
 }

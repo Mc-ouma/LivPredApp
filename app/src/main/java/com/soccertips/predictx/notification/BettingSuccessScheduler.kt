@@ -51,7 +51,7 @@ constructor(
             WorkManager.getInstance(context)
                     .enqueueUniquePeriodicWork(
                             BETTING_SUCCESS_WORK_NAME,
-                            ExistingPeriodicWorkPolicy.UPDATE,
+                            ExistingPeriodicWorkPolicy.KEEP,
                             bettingCheckWork
                     )
 
@@ -141,7 +141,7 @@ constructor(
                 WorkManager.getInstance(context)
                         .enqueueUniqueWork(
                                 END_OF_DAY_WORK_NAME,
-                                ExistingWorkPolicy.REPLACE,
+                                ExistingWorkPolicy.KEEP,
                                 endOfDayWork
                         )
 

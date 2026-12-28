@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Dedicated 108x108dp Android 13+ Material You themed/monochrome launcher layer.
+         Exact 1:1 30x30dp monogram centered at (54, 54) inside the 66dp adaptive safe zone. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39,39h30v8h-22v5h15v7h-15v10h-8zM61,61h8v8h-8z" />
+</vector>

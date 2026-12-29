@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import timber.log.Timber
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -116,7 +117,7 @@ class PreloadRepository @Inject constructor(
 
             // Priority 2: Concurrently preload remaining categories with bounded concurrency
             val remainingCategories = categories.filter { it != primaryCategory && it.url.isNotBlank() }
-            var completedCount = 0
+            val completedCount = AtomicInteger(0)
             val totalCount = remainingCategories.size
 
             if (totalCount == 0) {
@@ -139,8 +140,7 @@ class PreloadRepository @Inject constructor(
                                 _networkState.value = PreloadNetworkState.Unavailable
                             }
                         } finally {
-                            completedCount++
-                            if (completedCount == totalCount) {
+                            if (completedCount.incrementAndGet() == totalCount && networkUtils.isNetworkAvailable()) {
                                 _networkState.value = PreloadNetworkState.Done
                                 Timber.d("All categories preloaded successfully")
                             }

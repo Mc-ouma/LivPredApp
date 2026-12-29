@@ -127,6 +127,9 @@ constructor(private val context: Context, private val adStateManager: AdStateMan
         return currentTime - lastAdDisplayTime >= MIN_AD_DISPLAY_INTERVAL
     }
 
+    private fun isMobileAdsInitialized(): Boolean =
+        (context.applicationContext as? com.soccertips.predictx.App)?.isMobileAdsInitialized?.value == true
+
     /**
      * Starts GMA Next-Gen [AppOpenAdPreloader] once after MobileAds initialization.
      * Subsequent calls are no-ops until [stopPreloading] is invoked.
@@ -135,8 +138,7 @@ constructor(private val context: Context, private val adStateManager: AdStateMan
         if (adStateManager.isSubscribed()) return
         if (!adStateManager.isSafeForFullScreenAds()) return
 
-        val app = context.applicationContext as? com.soccertips.predictx.App
-        if (app?.isMobileAdsInitialized?.value != true) {
+        if (!isMobileAdsInitialized()) {
             Timber.tag("AppOpenAd").d("MobileAds not initialized yet; deferring preloader start")
             return
         }
@@ -147,8 +149,13 @@ constructor(private val context: Context, private val adStateManager: AdStateMan
             return
         }
 
-        if (AppOpenAdPreloader.getConfiguration(PRELOAD_ID) != null) {
-            isPreloadingStarted.set(true)
+        try {
+            if (AppOpenAdPreloader.getConfiguration(PRELOAD_ID) != null) {
+                isPreloadingStarted.set(true)
+                return
+            }
+        } catch (e: Exception) {
+            Timber.tag("AppOpenAd").w(e, "Failed to read AppOpenAdPreloader configuration")
             return
         }
         if (!isPreloadingStarted.compareAndSet(false, true)) return
@@ -164,34 +171,39 @@ constructor(private val context: Context, private val adStateManager: AdStateMan
         } catch (_: Exception) {
         }
 
-        val started = AppOpenAdPreloader.start(
-            PRELOAD_ID,
-            preloadConfig,
-            object : PreloadCallback {
-                override fun onAdPreloaded(preloadId: String, responseInfo: ResponseInfo) {
-                    Timber.tag("AppOpenAd").d("Callback: onAdPreloaded ($preloadId)")
-                    try {
-                        FirebaseCrashlytics.getInstance().log("AppOpen: onAdPreloaded")
-                    } catch (_: Exception) {
+        val started = try {
+            AppOpenAdPreloader.start(
+                PRELOAD_ID,
+                preloadConfig,
+                object : PreloadCallback {
+                    override fun onAdPreloaded(preloadId: String, responseInfo: ResponseInfo) {
+                        Timber.tag("AppOpenAd").d("Callback: onAdPreloaded ($preloadId)")
+                        try {
+                            FirebaseCrashlytics.getInstance().log("AppOpen: onAdPreloaded")
+                        } catch (_: Exception) {
+                        }
+                    }
+
+                    override fun onAdsExhausted(preloadId: String) {
+                        Timber.tag("AppOpenAd").d("Callback: onAdsExhausted ($preloadId)")
+                    }
+
+                    override fun onAdFailedToPreload(preloadId: String, adError: LoadAdError) {
+                        Timber.tag("AppOpenAd")
+                            .e("Callback: onAdFailedToPreload ($preloadId) - ${adError.message} (code: ${adError.code})")
+                        try {
+                            FirebaseCrashlytics.getInstance()
+                                .log("AppOpen: onAdFailedToPreload ${adError.code}")
+                        } catch (_: Exception) {
+                        }
+                        mainHandler.post { adFailureListener?.invoke(adError.message) }
                     }
                 }
-
-                override fun onAdsExhausted(preloadId: String) {
-                    Timber.tag("AppOpenAd").d("Callback: onAdsExhausted ($preloadId)")
-                }
-
-                override fun onAdFailedToPreload(preloadId: String, adError: LoadAdError) {
-                    Timber.tag("AppOpenAd")
-                        .e("Callback: onAdFailedToPreload ($preloadId) - ${adError.message} (code: ${adError.code})")
-                    try {
-                        FirebaseCrashlytics.getInstance()
-                            .log("AppOpen: onAdFailedToPreload ${adError.code}")
-                    } catch (_: Exception) {
-                    }
-                    mainHandler.post { adFailureListener?.invoke(adError.message) }
-                }
-            }
-        )
+            )
+        } catch (e: Exception) {
+            Timber.tag("AppOpenAd").e(e, "Failed to start AppOpenAdPreloader")
+            false
+        }
 
         if (!started) {
             Timber.tag("AppOpenAd").w("AppOpenAdPreloader.start returned false")
@@ -201,7 +213,9 @@ constructor(private val context: Context, private val adStateManager: AdStateMan
 
     fun stopPreloading() {
         try {
-            AppOpenAdPreloader.destroyAll()
+            if (isMobileAdsInitialized()) {
+                AppOpenAdPreloader.destroyAll()
+            }
         } catch (e: Exception) {
             Timber.tag("AppOpenAd").w(e, "Failed to destroy AppOpenAdPreloader")
         } finally {
@@ -267,6 +281,12 @@ constructor(private val context: Context, private val adStateManager: AdStateMan
             return
         }
 
+        if (!isMobileAdsInitialized()) {
+            Timber.tag("AppOpenAd").d("showAdIfAvailable: MobileAds not initialized yet")
+            onShowAdCompleteListener()
+            return
+        }
+
         if (!isAdAvailable()) {
             Timber.tag("AppOpenAd").d("showAdIfAvailable: No preloaded App Open ad ready yet")
             loadAppOpenAd()
@@ -275,7 +295,12 @@ constructor(private val context: Context, private val adStateManager: AdStateMan
         }
 
         // Poll and show within the same method scope (GMA Preloading requirement)
-        val ad = AppOpenAdPreloader.pollAd(PRELOAD_ID)
+        val ad = try {
+            AppOpenAdPreloader.pollAd(PRELOAD_ID)
+        } catch (e: Exception) {
+            Timber.tag("AppOpenAd").w(e, "showAdIfAvailable: pollAd failed")
+            null
+        }
         if (ad == null) {
             Timber.tag("AppOpenAd").d("showAdIfAvailable: pollAd returned null")
             onShowAdCompleteListener()
@@ -354,6 +379,7 @@ constructor(private val context: Context, private val adStateManager: AdStateMan
     }
 
     fun isAdAvailable(): Boolean {
+        if (!isMobileAdsInitialized()) return false
         return try {
             AppOpenAdPreloader.isAdAvailable(PRELOAD_ID)
         } catch (_: Exception) {

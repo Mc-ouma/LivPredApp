@@ -23,7 +23,7 @@ constructor(
     private val remoteConfigRepository: RemoteConfigRepository
 ) : ViewModel() {
 
-    private val telegramMessage = "        context.getString(R.string.no_categories_available)"
+    private val loadErrorMessage = "Unable to load categories"
 
     // Private mutable state that holds the UI state (loading, success, error)
     private val _uiState = MutableStateFlow<UiState<List<Category>>>(UiState.Loading)
@@ -71,10 +71,7 @@ constructor(
                             if (distinct.isEmpty()) {
                                 Timber.tag("Categories")
                                     .d("loadCategories: No categories found")
-                                _uiState.value =
-                                    UiState.Error(
-                                        telegramMessage
-                                    ) // (getFallbackCategories())
+                                _uiState.value = UiState.Error(loadErrorMessage)
                             } else {
                                 Timber.tag("Categories")
                                     .d("loadCategories: Categories loaded successfully")
@@ -84,13 +81,12 @@ constructor(
                         onFailure = { error ->
                             Timber.tag("Categories")
                                 .e(error, "loadCategories: Error loading categories")
-                            _uiState.value = UiState.Error(telegramMessage)
-                            // _uiState.value = UiState.Success(getFallbackCategories())
+                            _uiState.value = UiState.Error(loadErrorMessage)
                         }
                     )
                 }
             } catch (e: Exception) {
-                _uiState.value = UiState.Error(telegramMessage)
+                _uiState.value = UiState.Error(loadErrorMessage)
             }
         }
     }

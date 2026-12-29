@@ -4,48 +4,60 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.soccertips.predictx.repository.PreloadNetworkState
 import com.soccertips.predictx.repository.PreloadRepository
+import com.soccertips.predictx.util.NetworkUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
-    private val preloadRepository: PreloadRepository
+    private val preloadRepository: PreloadRepository,
+    private val networkUtils: NetworkUtils
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<UiState>(UiState.Initial)
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
+    private var offlineDebounceJob: Job? = null
+
     init {
         viewModelScope.launch {
-            preloadRepository.networkState.collect { state ->
-                when (state) {
-                    PreloadNetworkState.Loading -> {
-                        _uiState.value = UiState.Loading
-                    }
+            networkUtils.observeConnectivity().collect { isOnline ->
+                if (isOnline) {
+                    offlineDebounceJob?.cancel()
+                    offlineDebounceJob = null
+                    _uiState.value = UiState.Success
 
-                    PreloadNetworkState.Available -> {
-                        _uiState.value = UiState.Success
+                    // Automatically recover if startup preloading skipped while device was offline/dozing
+                    if (preloadRepository.networkState.value is PreloadNetworkState.Unavailable) {
+                        preloadRepository.preloadCategoryData()
                     }
-
-                    PreloadNetworkState.Unavailable -> {
-                        _uiState.value = UiState.NetworkError
-                    }
-
-                    PreloadNetworkState.Done -> {
-                        _uiState.value = UiState.Success
+                } else {
+                    // Debounce offline state briefly to avoid false banners during Wi-Fi <-> cellular handoffs
+                    offlineDebounceJob?.cancel()
+                    offlineDebounceJob = viewModelScope.launch {
+                        delay(1_200L)
+                        if (!networkUtils.isNetworkAvailable()) {
+                            _uiState.value = UiState.NetworkError
+                        }
                     }
                 }
             }
         }
-
     }
 
     fun retryNetworkOperation() {
         viewModelScope.launch {
-            preloadRepository.preloadCategoryData()
+            if (networkUtils.isNetworkAvailable()) {
+                _uiState.value = UiState.Success
+                preloadRepository.preloadCategoryData()
+            } else {
+                _uiState.value = UiState.NetworkError
+            }
         }
     }
 
@@ -55,5 +67,4 @@ class MainViewModel @Inject constructor(
         object NetworkError : UiState()
         object Success : UiState()
     }
-
 }

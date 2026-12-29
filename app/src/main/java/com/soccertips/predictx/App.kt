@@ -130,7 +130,7 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
 
 
     // Track if MobileAds initialization is in progress
-    private var isMobileAdsInitializing = false
+    private val isMobileAdsInitializing = java.util.concurrent.atomic.AtomicBoolean(false)
 
     // Consent management
     private lateinit var consentInformation: ConsentInformation
@@ -318,8 +318,8 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
     }
 
     private suspend fun initializeMobileAds() {
-        // Prevent multiple initialization attempts
-        if (isMobileAdsInitialized.value || isMobileAdsInitializing) {
+        // Prevent multiple initialization attempts across concurrent callers
+        if (isMobileAdsInitialized.value || !isMobileAdsInitializing.compareAndSet(false, true)) {
             Timber.d("MobileAds already initialized or initializing, skipping")
             return
         }
@@ -334,13 +334,12 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
 
         if (currentActivity == null) {
             Timber.w("Cannot initialize MobileAds yet - no activity context available")
+            isMobileAdsInitializing.set(false)
             return
         }
 
         withContext(Dispatchers.IO) {
             try {
-                isMobileAdsInitializing = true
-
                 val initConfig =
                     InitializationConfig.Builder(getString(R.string.admob_app_id))
                         .build()
@@ -349,7 +348,7 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
                     Timber.d("MobileAds initialized with status: $initializationStatus")
 
                     _isMobileAdsInitialized.value = true
-                    isMobileAdsInitializing = false
+                    isMobileAdsInitializing.set(false)
 
                     setupAppOpenAdManager()
 
@@ -360,7 +359,7 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
                 }
             } catch (e: Exception) {
                 Timber.e("Error initializing MobileAds: ${e.message}")
-                isMobileAdsInitializing = false
+                isMobileAdsInitializing.set(false)
             }
         }
     }
@@ -485,6 +484,16 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
 
         Timber.d("Consent: Requesting consent info update...")
         Timber.d("Consent: Current status = ${consentInformation.consentStatus}")
+
+        // Official UMP fast path: if consent was already gathered in a previous session
+        // (or is not required in this region), initialize MobileAds in parallel with the
+        // background consent refresh so ads are ready sooner without blocking on DNS/network.
+        if (canShowAds()) {
+            Timber.d("Consent: Cached consent allows ads - initializing MobileAds in parallel")
+            applicationScope.launch(Dispatchers.Main) {
+                initializeMobileAds()
+            }
+        }
 
         consentInformation.requestConsentInfoUpdate(
             activity,
@@ -636,11 +645,8 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
 
     /** Helper function to initialize MobileAds only if all conditions are met */
     private fun initializeMobileAdsIfReady() {
-        if (!isMobileAdsInitialized.value && !isMobileAdsInitializing && isConsentComplete) {
-            CoroutineScope(Dispatchers.Main).launch {
-                // Add delay before initializing after consent
-                delay(1000)
-
+        if (!isMobileAdsInitialized.value && !isMobileAdsInitializing.get() && isConsentComplete) {
+            applicationScope.launch(Dispatchers.Main) {
                 // Double-check activity is still valid
                 val activity = currentActivity
                 if (activity != null && !activity.isFinishing && !activity.isDestroyed) {
@@ -652,7 +658,7 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
             }
         } else {
             Timber.d(
-                "Consent: Not initializing MobileAds yet (initialized=${isMobileAdsInitialized.value}, initializing=$isMobileAdsInitializing, consentComplete=$isConsentComplete)"
+                "Consent: Not initializing MobileAds yet (initialized=${isMobileAdsInitialized.value}, initializing=${isMobileAdsInitializing.get()}, consentComplete=$isConsentComplete)"
             )
         }
     }
@@ -704,17 +710,15 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
         } catch (_: Exception) {
         }
 
-        // Defer consent initialization to avoid blocking startup
-        // This is a non-essential operation that can wait until the app is fully rendered
+        // Defer consent initialization briefly so the first UI frame renders unobstructed
         if (!isConsentInitialized) {
             isConsentInitialized = true
             Timber.d(
                 "Consent: Scheduling deferred initialization with activity: ${activity.javaClass.simpleName}"
             )
-            // Defer consent initialization to after startup completes
-            CoroutineScope(Dispatchers.Main).launch {
-                // Wait for UI to be fully rendered and stable
-                val deferDelay = if (devicePerformanceManager.isLowMemoryDevice()) 2500L else 1500L
+            applicationScope.launch(Dispatchers.Main) {
+                // Short stabilization delay on standard devices; longer on low-memory devices
+                val deferDelay = if (devicePerformanceManager.isLowMemoryDevice()) 1500L else 400L
                 delay(deferDelay)
                 // Double-check activity is still valid
                 if (currentActivity != null && !activity.isFinishing && !activity.isDestroyed) {
@@ -770,7 +774,7 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
 
         // Initialize MobileAds with delay after activity is fully resumed and stable
         // Only if consent is complete and MobileAds is not already initialized
-        if (!isMobileAdsInitialized.value && !isMobileAdsInitializing && isConsentComplete) {
+        if (!isMobileAdsInitialized.value && !isMobileAdsInitializing.get() && isConsentComplete) {
             CoroutineScope(Dispatchers.Main).launch {
                 // Device-aware delay - longer on low-memory devices
                 val stabilizationDelay = if (devicePerformanceManager.isLowMemoryDevice()) {
@@ -792,7 +796,7 @@ class App : Application(), Configuration.Provider, Application.ActivityLifecycle
             }
         } else {
             Timber.d(
-                "MobileAds init check: initialized=${isMobileAdsInitialized.value}, initializing=$isMobileAdsInitializing, consentComplete=$isConsentComplete"
+                "MobileAds init check: initialized=${isMobileAdsInitialized.value}, initializing=${isMobileAdsInitializing.get()}, consentComplete=$isConsentComplete"
             )
         }
 

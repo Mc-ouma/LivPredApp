@@ -116,9 +116,14 @@ fun CategoriesScreen(
         is UiState.Loading -> com.soccertips.predictx.ui.components.CategoriesSkeletonGrid()
 
         is UiState.Error -> {
+            val isOnline = remember(uiState) {
+                com.soccertips.predictx.network.NetworkUtils.isOnline(context)
+            }
             ErrorScreen(
                 paddingValues = PaddingValues(0.dp),
-                message = stringResource(R.string.no_internet_connection),
+                message = stringResource(
+                    if (isOnline) R.string.no_categories_available else R.string.no_internet_connection
+                ),
                 onRetry = { viewModel.retryLoadCategories() }
             )
         }

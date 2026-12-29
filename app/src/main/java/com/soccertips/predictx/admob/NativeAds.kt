@@ -120,70 +120,75 @@ private object NativeAdSlotCache {
             )
             .build()
 
-        NativeAdLoader.load(
-            request,
-            object : NativeAdLoaderCallback {
-                override fun onNativeAdLoaded(nativeAd: NativeAd) {
-                    nativeAd.adEventCallback = object : NativeAdEventCallback {
-                        override fun onAdImpression() {
-                            Timber.d("Native ad impression recorded ($slotKey)")
-                        }
-
-                        override fun onAdClicked() {
-                            Timber.d("Native ad clicked ($slotKey)")
-                        }
-
-                        override fun onAdShowedFullScreenContent() {
-                            adStateManager?.setFullScreenAdShowing(true)
-                        }
-
-                        override fun onAdDismissedFullScreenContent() {
-                            adStateManager?.setFullScreenAdShowing(false)
-                        }
-
-                        override fun onAdFailedToShowFullScreenContent(
-                            fullScreenContentError: FullScreenContentError
-                        ) {
-                            Timber.w("Native ad failed to show: $fullScreenContentError")
-                            adStateManager?.setFullScreenAdShowing(false)
-                        }
-                    }
-
-                    mainHandler.post {
-                        inFlightSlots.remove(slotKey)
-                        failedAtTimestamps.remove(slotKey)
-                        if (adStateManager?.isSubscribed() == true) {
-                            try {
-                                nativeAd.destroy()
-                            } catch (_: Exception) {
+        try {
+            NativeAdLoader.load(
+                request,
+                object : NativeAdLoaderCallback {
+                    override fun onNativeAdLoaded(nativeAd: NativeAd) {
+                        nativeAd.adEventCallback = object : NativeAdEventCallback {
+                            override fun onAdImpression() {
+                                Timber.d("Native ad impression recorded ($slotKey)")
                             }
-                            return@post
-                        }
-                        evictIfFull(slotKey)
-                        val previous = entries.put(
-                            slotKey,
-                            CachedEntry(nativeAd, System.currentTimeMillis())
-                        )
-                        if (previous != null && previous.ad !== nativeAd) {
-                            try {
-                                previous.ad.destroy()
-                            } catch (_: Exception) {
+
+                            override fun onAdClicked() {
+                                Timber.d("Native ad clicked ($slotKey)")
+                            }
+
+                            override fun onAdShowedFullScreenContent() {
+                                adStateManager?.setFullScreenAdShowing(true)
+                            }
+
+                            override fun onAdDismissedFullScreenContent() {
+                                adStateManager?.setFullScreenAdShowing(false)
+                            }
+
+                            override fun onAdFailedToShowFullScreenContent(
+                                fullScreenContentError: FullScreenContentError
+                            ) {
+                                Timber.w("Native ad failed to show: $fullScreenContentError")
+                                adStateManager?.setFullScreenAdShowing(false)
                             }
                         }
-                        Timber.d("Native ad loaded and cached ($slotKey)")
-                        onLoaded(nativeAd)
-                    }
-                }
 
-                override fun onAdFailedToLoad(adError: LoadAdError) {
-                    Timber.e("Native ad failed to load ($slotKey): ${adError.message}")
-                    mainHandler.post {
-                        failedAtTimestamps[slotKey] = System.currentTimeMillis()
-                        inFlightSlots.remove(slotKey)
+                        mainHandler.post {
+                            inFlightSlots.remove(slotKey)
+                            failedAtTimestamps.remove(slotKey)
+                            if (adStateManager?.isSubscribed() == true) {
+                                try {
+                                    nativeAd.destroy()
+                                } catch (_: Exception) {
+                                }
+                                return@post
+                            }
+                            evictIfFull(slotKey)
+                            val previous = entries.put(
+                                slotKey,
+                                CachedEntry(nativeAd, System.currentTimeMillis())
+                            )
+                            if (previous != null && previous.ad !== nativeAd) {
+                                try {
+                                    previous.ad.destroy()
+                                } catch (_: Exception) {
+                                }
+                            }
+                            Timber.d("Native ad loaded and cached ($slotKey)")
+                            onLoaded(nativeAd)
+                        }
+                    }
+
+                    override fun onAdFailedToLoad(adError: LoadAdError) {
+                        Timber.e("Native ad failed to load ($slotKey): ${adError.message}")
+                        mainHandler.post {
+                            failedAtTimestamps[slotKey] = System.currentTimeMillis()
+                            inFlightSlots.remove(slotKey)
+                        }
                     }
                 }
-            }
-        )
+            )
+        } catch (e: Exception) {
+            Timber.e(e, "NativeAdLoader.load threw exception ($slotKey)")
+            inFlightSlots.remove(slotKey)
+        }
     }
 
     private fun evictIfFull(incomingKey: String) {

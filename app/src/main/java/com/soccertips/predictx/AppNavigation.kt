@@ -2,7 +2,6 @@ package com.soccertips.predictx
 
 import android.content.Intent
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -12,20 +11,12 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.core.content.edit
-import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -60,7 +51,6 @@ fun AppNavigation(
     val categoriesViewModel: CategoriesViewModel = hiltViewModel()
     val uiState by categoriesViewModel.uiState.collectAsStateWithLifecycle()
     val sharedViewModel: SharedViewModel = hiltViewModel()
-    val context = LocalContext.current
 
     // Check for pending navigation from notification
     val activity = LocalActivity.current as MainActivity
@@ -80,36 +70,6 @@ fun AppNavigation(
 
     // If there's a pending navigation, use it; otherwise use the provided fixture ID
     val targetFixtureId = remember { mutableStateOf(pendingFixtureId.value ?: fixtureId) }
-
-    // UI error handling — Swiss flat dialog without promotional redirects
-    if (uiState is UiState.Error) {
-        val errorMessage = (uiState as UiState.Error).message
-        AlertDialog(
-            onDismissRequest = { categoriesViewModel.retryLoadCategories() },
-            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
-            shape = androidx.compose.material3.MaterialTheme.shapes.small,
-            title = {
-                Text(
-                    stringResource(R.string.information).uppercase(),
-                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium
-                )
-            },
-            text = {
-                Text(
-                    errorMessage,
-                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = { categoriesViewModel.retryLoadCategories() },
-                    shape = androidx.compose.material3.MaterialTheme.shapes.small
-                ) {
-                    Text(stringResource(R.string.retry).uppercase())
-                }
-            }
-        )
-    }
 
     NavHost(
         navController = navController,

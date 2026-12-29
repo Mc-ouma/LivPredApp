@@ -51,6 +51,22 @@ constructor(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    private fun isMobileAdsInitialized(): Boolean =
+        (applicationContext as? com.soccertips.predictx.App)?.isMobileAdsInitialized?.value == true
+
+    private fun safeIsAdAvailable(): Boolean {
+        if (!isMobileAdsInitialized()) return false
+        return try {
+            RewardedAdPreloader.isAdAvailable(PRELOAD_ID)
+        } catch (e: IllegalStateException) {
+            Timber.tag("RewardedAd").w("MobileAds not initialized when checking availability: ${e.message}")
+            false
+        } catch (e: Exception) {
+            Timber.tag("RewardedAd").w(e, "Failed to check rewarded ad availability")
+            false
+        }
+    }
+
     /**
      * Starts [RewardedAdPreloader] once after MobileAds initialization.
      * Subsequent calls are no-ops until [stopPreloading] is called.
@@ -59,8 +75,7 @@ constructor(
         if (adStateManager.isSubscribed()) return
         if (!adStateManager.isSafeForFullScreenAds()) return
 
-        val app = applicationContext as? com.soccertips.predictx.App
-        if (app?.isMobileAdsInitialized?.value != true) {
+        if (!isMobileAdsInitialized()) {
             Timber.tag("RewardedAd").d("MobileAds not initialized yet; deferring preloader start")
             return
         }
@@ -71,11 +86,16 @@ constructor(
             return
         }
 
-        if (RewardedAdPreloader.getConfiguration(PRELOAD_ID) != null) {
-            isPreloadingStarted.set(true)
-            val available = RewardedAdPreloader.isAdAvailable(PRELOAD_ID)
-            _isAdReady.value = available
-            _isLoading.value = !available
+        try {
+            if (RewardedAdPreloader.getConfiguration(PRELOAD_ID) != null) {
+                isPreloadingStarted.set(true)
+                val available = safeIsAdAvailable()
+                _isAdReady.value = available
+                _isLoading.value = !available
+                return
+            }
+        } catch (e: Exception) {
+            Timber.tag("RewardedAd").w(e, "Failed to read RewardedAdPreloader configuration")
             return
         }
         if (!isPreloadingStarted.compareAndSet(false, true)) return
@@ -87,37 +107,42 @@ constructor(
         )
 
         Timber.tag("RewardedAd").d("Starting RewardedAdPreloader (id=$PRELOAD_ID, buffer=$BUFFER_SIZE)")
-        val started = RewardedAdPreloader.start(
-            PRELOAD_ID,
-            preloadConfig,
-            object : PreloadCallback {
-                override fun onAdPreloaded(preloadId: String, responseInfo: ResponseInfo) {
-                    Timber.tag("RewardedAd").d("Callback: onAdPreloaded ($preloadId)")
-                    mainHandler.post {
-                        _isLoading.value = false
-                        _isAdReady.value = true
+        val started = try {
+            RewardedAdPreloader.start(
+                PRELOAD_ID,
+                preloadConfig,
+                object : PreloadCallback {
+                    override fun onAdPreloaded(preloadId: String, responseInfo: ResponseInfo) {
+                        Timber.tag("RewardedAd").d("Callback: onAdPreloaded ($preloadId)")
+                        mainHandler.post {
+                            _isLoading.value = false
+                            _isAdReady.value = true
+                        }
                     }
-                }
 
-                override fun onAdsExhausted(preloadId: String) {
-                    Timber.tag("RewardedAd").d("Callback: onAdsExhausted ($preloadId)")
-                    mainHandler.post {
-                        _isAdReady.value = false
-                        _isLoading.value = false
+                    override fun onAdsExhausted(preloadId: String) {
+                        Timber.tag("RewardedAd").d("Callback: onAdsExhausted ($preloadId)")
+                        mainHandler.post {
+                            _isAdReady.value = false
+                            _isLoading.value = false
+                        }
                     }
-                }
 
-                override fun onAdFailedToPreload(preloadId: String, adError: LoadAdError) {
-                    Timber.tag("RewardedAd")
-                        .e("Callback: onAdFailedToPreload ($preloadId) - ${adError.message} (code: ${adError.code})")
-                    mainHandler.post {
-                        val available = RewardedAdPreloader.isAdAvailable(PRELOAD_ID)
-                        _isAdReady.value = available
-                        _isLoading.value = false
+                    override fun onAdFailedToPreload(preloadId: String, adError: LoadAdError) {
+                        Timber.tag("RewardedAd")
+                            .e("Callback: onAdFailedToPreload ($preloadId) - ${adError.message} (code: ${adError.code})")
+                        mainHandler.post {
+                            val available = safeIsAdAvailable()
+                            _isAdReady.value = available
+                            _isLoading.value = false
+                        }
                     }
                 }
-            }
-        )
+            )
+        } catch (e: Exception) {
+            Timber.tag("RewardedAd").e(e, "Failed to start RewardedAdPreloader")
+            false
+        }
 
         if (!started) {
             Timber.tag("RewardedAd").w("RewardedAdPreloader.start returned false")
@@ -128,7 +153,9 @@ constructor(
 
     fun stopPreloading() {
         try {
-            RewardedAdPreloader.destroyAll()
+            if (isMobileAdsInitialized()) {
+                RewardedAdPreloader.destroyAll()
+            }
         } catch (e: Exception) {
             Timber.tag("RewardedAd").w(e, "Failed to destroy RewardedAdPreloader")
         } finally {
@@ -172,7 +199,13 @@ constructor(
             return
         }
 
-        if (!RewardedAdPreloader.isAdAvailable(PRELOAD_ID)) {
+        if (!isMobileAdsInitialized()) {
+            Timber.tag("RewardedAd").d("MobileAds not initialized yet; rewarded ad unavailable")
+            mainHandler.post(onAdUnavailable)
+            return
+        }
+
+        if (!safeIsAdAvailable()) {
             Timber.tag("RewardedAd").d("No preloaded rewarded ad ready yet")
             loadAdIfNeeded()
             mainHandler.post(onAdUnavailable)
@@ -180,8 +213,13 @@ constructor(
         }
 
         // Poll and show within the same method scope (GMA Preloading requirement)
-        val ad = RewardedAdPreloader.pollAd(PRELOAD_ID)
-        _isAdReady.value = RewardedAdPreloader.isAdAvailable(PRELOAD_ID)
+        val ad = try {
+            RewardedAdPreloader.pollAd(PRELOAD_ID)
+        } catch (e: Exception) {
+            Timber.tag("RewardedAd").w(e, "RewardedAdPreloader.pollAd failed")
+            null
+        }
+        _isAdReady.value = safeIsAdAvailable()
 
         if (ad == null) {
             Timber.tag("RewardedAd").d("RewardedAdPreloader.pollAd returned null")
@@ -209,7 +247,7 @@ constructor(
                 Timber.tag("RewardedAd").d("Rewarded ad dismissed (rewardGranted=${rewardGranted.get()})")
                 adStateManager.setFullScreenAdShowing(false)
                 mainHandler.post {
-                    _isAdReady.value = RewardedAdPreloader.isAdAvailable(PRELOAD_ID)
+                    _isAdReady.value = safeIsAdAvailable()
                     if (!rewardGranted.get()) {
                         onDismissedWithoutReward()
                     }
@@ -221,7 +259,7 @@ constructor(
                     .e("Rewarded ad failed to show: ${fullScreenContentError.message} (code: ${fullScreenContentError.code})")
                 adStateManager.setFullScreenAdShowing(false)
                 mainHandler.post {
-                    _isAdReady.value = RewardedAdPreloader.isAdAvailable(PRELOAD_ID)
+                    _isAdReady.value = safeIsAdAvailable()
                     onAdUnavailable()
                 }
             }
@@ -242,7 +280,7 @@ constructor(
         } catch (e: Exception) {
             Timber.tag("RewardedAd").e(e, "Exception showing rewarded ad")
             adStateManager.setFullScreenAdShowing(false)
-            _isAdReady.value = RewardedAdPreloader.isAdAvailable(PRELOAD_ID)
+            _isAdReady.value = safeIsAdAvailable()
             mainHandler.post(onAdUnavailable)
         }
     }

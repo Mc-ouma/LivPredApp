@@ -159,6 +159,8 @@ fun HomeScreen(navController: NavController) {
             if (result == SnackbarResult.ActionPerformed) {
                 mainViewModel.retryNetworkOperation()
             }
+        } else {
+            snackbarHostState.currentSnackbarData?.dismiss()
         }
     }
 

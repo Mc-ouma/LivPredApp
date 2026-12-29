@@ -63,6 +63,22 @@ constructor(
 
     private var currentActivityContext: Activity? = null
 
+    private fun isMobileAdsInitialized(): Boolean =
+        (applicationContext as? com.soccertips.predictx.App)?.isMobileAdsInitialized?.value == true
+
+    private fun safeIsAdAvailable(): Boolean {
+        if (!isMobileAdsInitialized()) return false
+        return try {
+            InterstitialAdPreloader.isAdAvailable(PRELOAD_ID)
+        } catch (e: IllegalStateException) {
+            Timber.tag("InterstitialAd").w("MobileAds not initialized when checking availability: ${e.message}")
+            false
+        } catch (e: Exception) {
+            Timber.tag("InterstitialAd").w(e, "Failed to check interstitial ad availability")
+            false
+        }
+    }
+
     fun setActivityContext(activity: Activity?) {
         val previous = currentActivityContext
         currentActivityContext = activity
@@ -88,8 +104,7 @@ constructor(
         if (adStateManager.isSubscribed()) return
         if (!adStateManager.isSafeForFullScreenAds()) return
 
-        val app = applicationContext as? com.soccertips.predictx.App
-        if (app?.isMobileAdsInitialized?.value != true) {
+        if (!isMobileAdsInitialized()) {
             Timber.tag("InterstitialAd").d("MobileAds not initialized yet; deferring preloader start")
             return
         }
@@ -100,9 +115,14 @@ constructor(
             return
         }
 
-        if (InterstitialAdPreloader.getConfiguration(PRELOAD_ID) != null) {
-            isPreloadingStarted.set(true)
-            _isAdReady.value = InterstitialAdPreloader.isAdAvailable(PRELOAD_ID)
+        try {
+            if (InterstitialAdPreloader.getConfiguration(PRELOAD_ID) != null) {
+                isPreloadingStarted.set(true)
+                _isAdReady.value = safeIsAdAvailable()
+                return
+            }
+        } catch (e: Exception) {
+            Timber.tag("InterstitialAd").w(e, "Failed to read InterstitialAdPreloader configuration")
             return
         }
         if (!isPreloadingStarted.compareAndSet(false, true)) return
@@ -113,29 +133,34 @@ constructor(
         )
 
         Timber.tag("InterstitialAd").d("Starting InterstitialAdPreloader (id=$PRELOAD_ID, buffer=$BUFFER_SIZE)")
-        val started = InterstitialAdPreloader.start(
-            PRELOAD_ID,
-            preloadConfig,
-            object : PreloadCallback {
-                override fun onAdPreloaded(preloadId: String, responseInfo: ResponseInfo) {
-                    Timber.tag("InterstitialAd").d("Callback: onAdPreloaded ($preloadId)")
-                    mainHandler.post { _isAdReady.value = true }
-                }
+        val started = try {
+            InterstitialAdPreloader.start(
+                PRELOAD_ID,
+                preloadConfig,
+                object : PreloadCallback {
+                    override fun onAdPreloaded(preloadId: String, responseInfo: ResponseInfo) {
+                        Timber.tag("InterstitialAd").d("Callback: onAdPreloaded ($preloadId)")
+                        mainHandler.post { _isAdReady.value = true }
+                    }
 
-                override fun onAdsExhausted(preloadId: String) {
-                    Timber.tag("InterstitialAd").d("Callback: onAdsExhausted ($preloadId)")
-                    mainHandler.post { _isAdReady.value = false }
-                }
+                    override fun onAdsExhausted(preloadId: String) {
+                        Timber.tag("InterstitialAd").d("Callback: onAdsExhausted ($preloadId)")
+                        mainHandler.post { _isAdReady.value = false }
+                    }
 
-                override fun onAdFailedToPreload(preloadId: String, adError: LoadAdError) {
-                    Timber.tag("InterstitialAd")
-                        .e("Callback: onAdFailedToPreload ($preloadId) - ${adError.message} (code: ${adError.code})")
-                    mainHandler.post {
-                        _isAdReady.value = InterstitialAdPreloader.isAdAvailable(PRELOAD_ID)
+                    override fun onAdFailedToPreload(preloadId: String, adError: LoadAdError) {
+                        Timber.tag("InterstitialAd")
+                            .e("Callback: onAdFailedToPreload ($preloadId) - ${adError.message} (code: ${adError.code})")
+                        mainHandler.post {
+                            _isAdReady.value = safeIsAdAvailable()
+                        }
                     }
                 }
-            }
-        )
+            )
+        } catch (e: Exception) {
+            Timber.tag("InterstitialAd").e(e, "Failed to start InterstitialAdPreloader")
+            false
+        }
 
         if (!started) {
             Timber.tag("InterstitialAd").w("InterstitialAdPreloader.start returned false")
@@ -145,7 +170,9 @@ constructor(
 
     fun stopPreloading() {
         try {
-            InterstitialAdPreloader.destroyAll()
+            if (isMobileAdsInitialized()) {
+                InterstitialAdPreloader.destroyAll()
+            }
         } catch (e: Exception) {
             Timber.tag("InterstitialAd").w(e, "Failed to destroy InterstitialAdPreloader")
         } finally {
@@ -224,15 +251,26 @@ constructor(
             return
         }
 
-        if (!InterstitialAdPreloader.isAdAvailable(PRELOAD_ID)) {
+        if (!isMobileAdsInitialized()) {
+            Timber.tag("InterstitialAd").d("showInterstitialAdWithCallback: MobileAds not initialized yet, skipping ad")
+            onAdDismissed()
+            return
+        }
+
+        if (!safeIsAdAvailable()) {
             startPreloadingIfNeeded()
             onAdDismissed()
             return
         }
 
         // Poll and show within the same method scope (GMA Preloading requirement)
-        val ad = InterstitialAdPreloader.pollAd(PRELOAD_ID)
-        _isAdReady.value = InterstitialAdPreloader.isAdAvailable(PRELOAD_ID)
+        val ad = try {
+            InterstitialAdPreloader.pollAd(PRELOAD_ID)
+        } catch (e: Exception) {
+            Timber.tag("InterstitialAd").w(e, "showInterstitialAdWithCallback: pollAd failed")
+            null
+        }
+        _isAdReady.value = safeIsAdAvailable()
 
         if (ad == null) {
             onAdDismissed()
@@ -250,7 +288,7 @@ constructor(
                     Timber.tag("InterstitialAd").d("Callback: onAdDismissedFullScreenContent")
                     adStateManager.setFullScreenAdShowing(false)
                     mainHandler.post {
-                        _isAdReady.value = InterstitialAdPreloader.isAdAvailable(PRELOAD_ID)
+                        _isAdReady.value = safeIsAdAvailable()
                     }
                     runWhenActivityResumed(activity) {
                         onAdDismissed()
@@ -262,7 +300,7 @@ constructor(
                         .e("Callback: onAdFailedToShowFullScreenContent - ${fullScreenContentError.message} (code: ${fullScreenContentError.code})")
                     adStateManager.setFullScreenAdShowing(false)
                     mainHandler.post {
-                        _isAdReady.value = InterstitialAdPreloader.isAdAvailable(PRELOAD_ID)
+                        _isAdReady.value = safeIsAdAvailable()
                     }
                     runWhenActivityResumed(activity) {
                         onAdDismissed()
@@ -283,11 +321,11 @@ constructor(
         } catch (e: Exception) {
             Timber.tag("InterstitialAd").e(e, "showInterstitialAdWithCallback: Show exception")
             adStateManager.setFullScreenAdShowing(false)
-            _isAdReady.value = InterstitialAdPreloader.isAdAvailable(PRELOAD_ID)
+            _isAdReady.value = safeIsAdAvailable()
             onAdDismissed()
         }
     }
 
     fun isCurrentlyLoading(): Boolean =
-        isPreloadingStarted.get() && !InterstitialAdPreloader.isAdAvailable(PRELOAD_ID)
+        isPreloadingStarted.get() && !safeIsAdAvailable()
 }
